@@ -1,6 +1,8 @@
 name: Test PHP
 
 on:
+  schedule:
+    - cron: '23 4 * * *'
   push:
     branches:
       - main
@@ -9,19 +11,12 @@ on:
       - main
       - 'feature/**'
   workflow_dispatch:
-    inputs:
-      enable_terminal:
-        type: boolean
-        description: 'Enable terminal session.'
-        required: false
-        default: false
 
-permissions:
-  contents: read
+permissions: {}
 
 jobs:
   test-php:
-    name: PHP ${{ matrix.php-versions }}, Behat ${{ matrix.behat }}, Deps ${{ matrix.deps }} on ${{ matrix.os }}
+    name: PHP ${{ matrix.php-versions }}, Behat ${{ matrix.behat }}, Deps ${{ matrix.deps }}, ${{ matrix.os }}
     runs-on: ${{ matrix.os }}
 
     permissions:
@@ -31,7 +26,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        php-versions: ['8.3', '8.4', '8.5']
+        php-versions: ['8.3', '8.4', '8.5', '8.6']
         behat: ['3', '4']
         deps: ['normal', 'lowest']
         os: [ubuntu-latest, macos-latest]
@@ -58,9 +53,9 @@ jobs:
       - name: Install dependencies
         run: |
           if [[ "${{ matrix.deps }}" == "lowest" ]]; then
-            composer update --prefer-lowest --prefer-stable --with="behat/behat:^${{ matrix.behat }}" --with="guzzlehttp/guzzle:^7" ${{ matrix.php-versions == '8.5' && '--ignore-platform-reqs' || '' }}
+            composer update --no-scripts --prefer-lowest --prefer-stable --with="behat/behat:^${{ matrix.behat }}" --with="guzzlehttp/guzzle:^7" ${{ (matrix.php-versions == '8.5' || matrix.php-versions == '8.6') && '--ignore-platform-req=php+' || '' }}
           else
-            composer update --with="behat/behat:^${{ matrix.behat }}" --with="guzzlehttp/guzzle:^8" ${{ matrix.php-versions == '8.5' && '--ignore-platform-reqs' || '' }}
+            composer update --no-scripts --with="behat/behat:^${{ matrix.behat }}" --with="guzzlehttp/guzzle:^8" ${{ (matrix.php-versions == '8.5' || matrix.php-versions == '8.6') && '--ignore-platform-req=php+' || '' }}
           fi
 
       - name: Validate composer.json
@@ -99,7 +94,10 @@ jobs:
         if: matrix.os == 'ubuntu-latest' && matrix.php-versions == '8.4' && matrix.behat == '3' && matrix.deps == 'normal' && github.event_name == 'pull_request'
         uses: marocchino/sticky-pull-request-comment@ce9fea08e4be7d9049893dc16adce10d344b6b2c # v4.0.0
         with:
+          header: coverage-php
           message: |
+            **PHP code coverage**
+
             ```
             ${{ env.COVERAGE_CONTENT }}
             ```
@@ -109,7 +107,7 @@ jobs:
       - name: Upload coverage report as an artifact
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          name: ${{github.job}}-code-coverage-report-${{ matrix.os }}-${{ matrix.php-versions }}-behat${{ matrix.behat }}-${{ matrix.deps }}
+          name: ${{github.job}}-code-coverage-report-${{ matrix.php-versions }}-behat${{ matrix.behat }}-${{ matrix.deps }}-${{ matrix.os }}
           path: .logs
           include-hidden-files: true
           if-no-files-found: error
@@ -132,8 +130,3 @@ jobs:
           fail_ci_if_error: true
         env:
           CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
-
-      - name: Setup tmate session
-        if: ${{ !cancelled() && github.event.inputs.enable_terminal }}
-        uses: mxschmitt/action-tmate@35b54afac29c97fb54faba5b513f8fbd1882f113 # v3
-        timeout-minutes: 30

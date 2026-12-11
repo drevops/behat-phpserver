@@ -14,7 +14,7 @@ use PHPUnit\Framework\TestCase;
 
 #[CoversClass(ApiServer::class)]
 #[CoversClass(Request::class)]
-class ApiServerTest extends TestCase {
+final class ApiServerTest extends TestCase {
 
   use ReflectionTrait;
 
@@ -60,10 +60,10 @@ class ApiServerTest extends TestCase {
   public function testRequestDefaults(): void {
     $request = new Request();
 
-    $this->assertEquals('GET', $request->method);
-    $this->assertEquals('/', $request->uri);
+    $this->assertSame('GET', $request->method);
+    $this->assertSame('/', $request->uri);
     $this->assertEquals([], $request->headers);
-    $this->assertEquals('', $request->body);
+    $this->assertSame('', $request->body);
   }
 
   /**
@@ -82,10 +82,10 @@ class ApiServerTest extends TestCase {
   public function testRequest(string $method, string $uri, array $headers, string $body): void {
     $request = new Request($method, $uri, $headers, $body);
 
-    $this->assertEquals($method, $request->method);
-    $this->assertEquals($uri, $request->uri);
+    $this->assertSame($method, $request->method);
+    $this->assertSame($uri, $request->uri);
     $this->assertEquals($headers, $request->headers);
-    $this->assertEquals($body, $request->body);
+    $this->assertSame($body, $request->body);
   }
 
   /**
@@ -114,7 +114,7 @@ class ApiServerTest extends TestCase {
   public function testSendResponsePrintsBody(): void {
     $output = $this->captureResponse(new Response(200, 'OK', ['X-Custom' => 'value'], 'hello'));
 
-    $this->assertEquals('hello', $output);
+    $this->assertSame('hello', $output);
   }
 
   /**
@@ -123,7 +123,7 @@ class ApiServerTest extends TestCase {
   public function testSendResponseWithEmptyBody(): void {
     $output = $this->captureResponse(new Response(204, 'No Content'));
 
-    $this->assertEquals('', $output);
+    $this->assertSame('', $output);
   }
 
   /**
@@ -132,7 +132,7 @@ class ApiServerTest extends TestCase {
   public function testSendResponseWithoutServerProtocol(): void {
     $output = $this->captureResponse(new Response(200, 'OK', [], 'hello'), NULL);
 
-    $this->assertEquals('hello', $output);
+    $this->assertSame('hello', $output);
   }
 
   /**
@@ -149,7 +149,7 @@ class ApiServerTest extends TestCase {
    */
   #[DataProvider('dataProviderErrorResponse')]
   public function testErrorResponse(\Throwable $throwable, int $expected_code, string $expected_reason, ?string $expected_error = NULL): void {
-    $response = static::callProtectedMethod(ApiServer::class, 'errorResponse', [$throwable]);
+    $response = self::callProtectedMethod(ApiServer::class, 'errorResponse', [$throwable]);
 
     $this->assertInstanceOf(Response::class, $response);
     $this->assertSame($expected_code, $response->code);
@@ -310,7 +310,7 @@ class ApiServerTest extends TestCase {
   #[DataProvider('dataProviderHandleRequestRefusesMethod')]
   public function testHandleRequestRefusesMethod(string $method, string $uri, string $expected_allow): void {
     $server = $this->createServer(new Request($method, $uri));
-    static::setProtectedValue($server, 'responses', [new Response(200, 'OK', [], 'queued')]);
+    self::setProtectedValue($server, 'responses', [new Response(200, 'OK', [], 'queued')]);
 
     $output = $this->captureRun(static function () use ($server): void {
       $server->handleRequest();
@@ -371,7 +371,7 @@ class ApiServerTest extends TestCase {
    */
   #[DataProvider('dataProviderMethodNotAllowedResponse')]
   public function testMethodNotAllowedResponse(string $method, string $uri, string $expected_allow): void {
-    $response = static::callProtectedMethod(ApiServer::class, 'methodNotAllowedResponse', [new Request($method, $uri), explode(', ', $expected_allow)]);
+    $response = self::callProtectedMethod(ApiServer::class, 'methodNotAllowedResponse', [new Request($method, $uri), explode(', ', $expected_allow)]);
 
     $this->assertInstanceOf(Response::class, $response);
     $this->assertSame(405, $response->code);
@@ -415,8 +415,8 @@ class ApiServerTest extends TestCase {
    */
   public function testHandleRequestServesStatus(): void {
     $server = $this->createServer(new Request('GET', '/admin/status'));
-    static::setProtectedValue($server, 'requests', [new Request('GET', '/some/url')]);
-    static::setProtectedValue($server, 'responses', [new Response(200, 'OK', [], 'queued')]);
+    self::setProtectedValue($server, 'requests', [new Request('GET', '/some/url')]);
+    self::setProtectedValue($server, 'responses', [new Response(200, 'OK', [], 'queued')]);
 
     $output = $this->captureRun(static function () use ($server): void {
       $server->handleRequest();
@@ -432,7 +432,7 @@ class ApiServerTest extends TestCase {
    */
   public function testHandleRequestServesRecordedRequests(): void {
     $server = $this->createServer(new Request('GET', '/admin/requests'));
-    static::setProtectedValue($server, 'requests', [new Request('POST', '/some/url', ['X-Custom' => 'value'], 'payload')]);
+    self::setProtectedValue($server, 'requests', [new Request('POST', '/some/url', ['X-Custom' => 'value'], 'payload')]);
 
     $output = $this->captureRun(static function () use ($server): void {
       $server->handleRequest();
@@ -455,8 +455,8 @@ class ApiServerTest extends TestCase {
    */
   public function testHandleRequestDeletesRecordedRequests(): void {
     $server = $this->createServer(new Request('DELETE', '/admin/requests'));
-    static::setProtectedValue($server, 'requests', [new Request('GET', '/some/url')]);
-    static::setProtectedValue($server, 'responses', [new Response(200, 'OK', [], 'queued')]);
+    self::setProtectedValue($server, 'requests', [new Request('GET', '/some/url')]);
+    self::setProtectedValue($server, 'responses', [new Response(200, 'OK', [], 'queued')]);
 
     $output = $this->captureRun(static function () use ($server): void {
       $server->handleRequest();
@@ -472,7 +472,7 @@ class ApiServerTest extends TestCase {
    */
   public function testHandleRequestServesQueuedResponses(): void {
     $server = $this->createServer(new Request('GET', '/admin/responses'));
-    static::setProtectedValue($server, 'responses', [new Response(204, 'No Content')]);
+    self::setProtectedValue($server, 'responses', [new Response(204, 'No Content')]);
 
     $output = $this->captureRun(static function () use ($server): void {
       $server->handleRequest();
@@ -495,8 +495,8 @@ class ApiServerTest extends TestCase {
    */
   public function testHandleRequestDeletesQueuedResponses(): void {
     $server = $this->createServer(new Request('DELETE', '/admin/responses'));
-    static::setProtectedValue($server, 'requests', [new Request('GET', '/some/url')]);
-    static::setProtectedValue($server, 'responses', [new Response(200, 'OK', [], 'queued')]);
+    self::setProtectedValue($server, 'requests', [new Request('GET', '/some/url')]);
+    self::setProtectedValue($server, 'responses', [new Response(200, 'OK', [], 'queued')]);
 
     $output = $this->captureRun(static function () use ($server): void {
       $server->handleRequest();
@@ -517,7 +517,7 @@ class ApiServerTest extends TestCase {
     ]);
 
     $server = $this->createServer(new Request('PUT', '/admin/responses', [], (string) $body));
-    static::setProtectedValue($server, 'responses', [new Response(500, 'Server error')]);
+    self::setProtectedValue($server, 'responses', [new Response(500, 'Server error')]);
 
     $output = $this->captureRun(static function () use ($server): void {
       $server->handleRequest();
@@ -548,7 +548,7 @@ class ApiServerTest extends TestCase {
   #[DataProvider('dataProviderHandleRequestRejectsInvalidResponsesPayload')]
   public function testHandleRequestRejectsInvalidResponsesPayload(string $body, string $expected_message): void {
     $server = $this->createServer(new Request('PUT', '/admin/responses', [], $body));
-    static::setProtectedValue($server, 'responses', [new Response(200, 'OK', [], 'queued')]);
+    self::setProtectedValue($server, 'responses', [new Response(200, 'OK', [], 'queued')]);
     $exception = NULL;
 
     // The queue is asserted after the throw, so the exception is captured
@@ -610,7 +610,7 @@ class ApiServerTest extends TestCase {
    */
   public function testHandleRequestServesNextQueuedResponse(): void {
     $server = $this->createServer(new Request('POST', '/some/url'));
-    static::setProtectedValue($server, 'responses', [new Response(201, 'Created', [], 'first'), new Response(200, 'OK', [], 'second')]);
+    self::setProtectedValue($server, 'responses', [new Response(201, 'Created', [], 'first'), new Response(200, 'OK', [], 'second')]);
 
     $output = $this->captureRun(static function () use ($server): void {
       $server->handleRequest();
@@ -677,7 +677,7 @@ class ApiServerTest extends TestCase {
    *   The property value.
    */
   protected function serverState(ApiServer $server, string $property): array {
-    $value = static::getProtectedValue($server, $property);
+    $value = self::getProtectedValue($server, $property);
 
     $this->assertIsArray($value);
 

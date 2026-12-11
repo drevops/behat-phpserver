@@ -12,7 +12,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 #[CoversNothing]
-class BehatConfigTest extends TestCase {
+final class BehatConfigTest extends TestCase {
 
   /**
    * Test that no YAML configuration takes precedence over behat.php.
@@ -28,18 +28,16 @@ class BehatConfigTest extends TestCase {
   /**
    * Data provider for testNoYamlConfig().
    *
-   * @return array<string, array{string}>
+   * @return \Iterator<string, array{string}>
    *   Test cases.
    */
-  public static function dataProviderNoYamlConfig(): array {
-    return [
-      'behat.yaml' => ['behat.yaml'],
-      'behat.yml' => ['behat.yml'],
-      'behat.yaml.dist' => ['behat.yaml.dist'],
-      'behat.yml.dist' => ['behat.yml.dist'],
-      'behat.dist.yaml' => ['behat.dist.yaml'],
-      'behat.dist.yml' => ['behat.dist.yml'],
-    ];
+  public static function dataProviderNoYamlConfig(): \Iterator {
+    yield 'behat.yaml' => ['behat.yaml'];
+    yield 'behat.yml' => ['behat.yml'];
+    yield 'behat.yaml.dist' => ['behat.yaml.dist'];
+    yield 'behat.yml.dist' => ['behat.yml.dist'];
+    yield 'behat.dist.yaml' => ['behat.dist.yaml'];
+    yield 'behat.dist.yml' => ['behat.dist.yml'];
   }
 
   /**
@@ -53,20 +51,18 @@ class BehatConfigTest extends TestCase {
     $parameters = (new \ReflectionMethod($class, '__construct'))->getParameters();
     $expected = array_map(static fn(\ReflectionParameter $parameter): string => $parameter->getName(), $parameters);
 
-    $this->assertSame($expected, array_keys(static::getDistContextOptions($class)));
+    $this->assertSame($expected, array_keys(self::getDistContextOptions($class)));
   }
 
   /**
    * Data provider for testDistSetsEveryOption().
    *
-   * @return array<string, array{class-string}>
+   * @return \Iterator<string, array{class-string}>
    *   Test cases.
    */
-  public static function dataProviderDistSetsEveryOption(): array {
-    return [
-      'php server' => [PhpServerContext::class],
-      'api server' => [ApiServerContext::class],
-    ];
+  public static function dataProviderDistSetsEveryOption(): \Iterator {
+    yield 'php server' => [PhpServerContext::class];
+    yield 'api server' => [ApiServerContext::class];
   }
 
   /**
@@ -95,7 +91,7 @@ class BehatConfigTest extends TestCase {
    *   The options, keyed by name.
    */
   protected static function getDistContextOptions(string $class): array {
-    $contexts = static::loadDistConfig();
+    $contexts = self::loadDistConfig();
 
     foreach (['default', 'suites', 'default', 'contexts'] as $key) {
       if (!is_array($contexts) || !isset($contexts[$key])) {

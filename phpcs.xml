@@ -7,6 +7,9 @@
         <exclude name="Drupal.Files.LineLength.TooLong"/>
     </rule>
     <rule ref="DrevOps"/>
+    <rule ref="Squiz.Classes.ClassFileName.NoMatch">
+        <exclude-pattern>apiserver/index\.php</exclude-pattern>
+    </rule>
     <!-- Checks that the strict_types has been declared. -->
     <rule ref="Generic.PHP.RequireStrictTypes"/>
 
