@@ -95,7 +95,8 @@ jobs:
           CI_CODE_COVERAGE_THRESHOLD: ${{ vars.CI_CODE_COVERAGE_THRESHOLD || '80' }}
 
       - name: Post coverage summary as PR comment
-        if: matrix.os == 'ubuntu-latest' && matrix.php-versions == '8.4' && matrix.behat == '3' && matrix.deps == 'normal' && github.event_name == 'pull_request'
+        # A fork pull request gets a read-only token, so the comment would fail.
+        if: matrix.os == 'ubuntu-latest' && matrix.php-versions == '8.4' && matrix.behat == '3' && matrix.deps == 'normal' && github.event_name == 'pull_request' && github.event.pull_request.head.repo.fork != true
         uses: marocchino/sticky-pull-request-comment@ce9fea08e4be7d9049893dc16adce10d344b6b2c # v4.0.0
         with:
           header: coverage-php
@@ -128,7 +129,8 @@ jobs:
 
       - name: Upload coverage report to Codecov
         uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7
-        if: matrix.os == 'ubuntu-latest' && matrix.php-versions == '8.4' && matrix.behat == '3' && matrix.deps == 'normal' && env.CODECOV_TOKEN != ''
+        # Codecov accepts coverage from a fork pull request without a token.
+        if: matrix.os == 'ubuntu-latest' && matrix.php-versions == '8.4' && matrix.behat == '3' && matrix.deps == 'normal' && (env.CODECOV_TOKEN != '' || github.event.pull_request.head.repo.fork == true)
         with:
           files: .logs/phpunit/cobertura.xml,.logs/behat/cobertura.xml
           fail_ci_if_error: true
