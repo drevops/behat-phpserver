@@ -61,4 +61,6 @@ To apply the Scaffold repository settings, labels, security settings and ruleset
 curl -fsSL https://getscaffold.dev/install.sh | bash -s -- github --no-github-labels-prune --dry-run
 ```
 
+The command manages the branch ruleset named `default-branch`. Before the first run, rename the repository's `main` ruleset to `default-branch` under **Settings > Rules > Rulesets**, so the command updates it instead of adding a second ruleset.
+
 Drop `--dry-run` to apply the changes. Then follow [Harden your project](https://getscaffold.dev/harden) for the steps only the repository owner can take.
