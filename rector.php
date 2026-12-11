@@ -15,12 +15,10 @@ use Rector\CodeQuality\Rector\Empty_\SimplifyEmptyCheckOnEmptyArrayRector;
 use Rector\CodingStyle\Rector\Catch_\CatchExceptionNameMatchingTypeRector;
 use Rector\CodingStyle\Rector\ClassLike\NewlineBetweenClassLikeStmtsRector;
 use Rector\CodingStyle\Rector\ClassMethod\NewlineBeforeNewAssignSetRector;
-use Rector\CodingStyle\Rector\Stmt\NewlineAfterStatementRector;
 use Rector\Config\RectorConfig;
 use Rector\DeadCode\Rector\If_\RemoveAlwaysTrueIfConditionRector;
 use Rector\Php80\Rector\Class_\ClassPropertyAssignToConstructorPromotionRector;
 use Rector\Php80\Rector\Switch_\ChangeSwitchToMatchRector;
-use Rector\TypeDeclaration\Rector\StmtsAwareInterface\SafeDeclareStrictTypesRector;
 
 return RectorConfig::configure()
   ->withPaths([
@@ -32,11 +30,12 @@ return RectorConfig::configure()
     codeQuality: TRUE,
     codingStyle: TRUE,
     typeDeclarations: TRUE,
+    naming: TRUE,
     instanceOf: TRUE,
+    earlyReturn: TRUE,
+    phpunitCodeQuality: TRUE,
   )
-  ->withRules([
-    SafeDeclareStrictTypesRector::class,
-  ])
+  ->withComposerBased(phpunit: TRUE)
   ->withSkip([
     // Promotion moves the docblocks of the anonymous test classes' properties
     // into the constructor parameter list, which PHPCBF cannot format.
@@ -47,7 +46,6 @@ return RectorConfig::configure()
     CatchExceptionNameMatchingTypeRector::class,
     ChangeSwitchToMatchRector::class,
     InlineArrayReturnAssignRector::class,
-    NewlineAfterStatementRector::class,
     NewlineBeforeNewAssignSetRector::class,
     NewlineBetweenClassLikeStmtsRector::class,
     RemoveAlwaysTrueIfConditionRector::class,
