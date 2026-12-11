@@ -1019,7 +1019,7 @@ final class PhpServerContextTest extends TestCase {
     yield 'graceful termination fails but forceful succeeds' => [
       'pid' => 12345,
       'process_exists' => TRUE,
-        // First SIGTERM fails (1), then SIGKILL succeeds (0).
+      // First SIGTERM fails (1), then SIGKILL succeeds (0).
       'kill_return_code' => [1, 0],
       'process_exists_after' => FALSE,
       'expected_result' => TRUE,

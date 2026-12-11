@@ -83,7 +83,7 @@ $profile = (new Profile('default'))->withSuite($suite);
 return (new Config())->withProfile($profile);
 ```
 
-### `PhpServerContext`
+### 🌐 `PhpServerContext`
 
 Serves static assets from a pre-defined document root.
 
@@ -97,13 +97,13 @@ Scenario: Visit a page served by the PHP server
 
 Tagging the `Feature:` line instead starts the server for every scenario in that feature.
 
-Reach the running server through `getServerUrl()` - see [Accessing the server URL from your own context](#accessing-the-server-url-from-your-own-context).
+Reach the running server through `getServerUrl()` - see [Accessing the server URL from your own context](#-accessing-the-server-url-from-your-own-context).
 
-### `ApiServerContext`
+### 🎭 `ApiServerContext`
 
 Serves pre-set API responses. It extends `PhpServerContext`, so it accepts the same options plus `paths`.
 
-### Context options
+### ⚙️ Context options
 
 | Option               | Default                      | Description                                                                 |
 |----------------------|------------------------------|-----------------------------------------------------------------------------|
@@ -124,7 +124,7 @@ Both contexts default to port `8888`. When both are registered, give each one it
 
 ## 📖 Step definitions
 
-### Server lifecycle
+### 🔄 Server lifecycle
 
 ```gherkin
 # Start the API server if it is not already running.
@@ -137,7 +137,7 @@ Given the API server is reset
 Given the API has no responses
 ```
 
-### Queueing responses
+### 📥 Queueing responses
 
 ```gherkin
 # Queue a response with full control over code, reason, headers and body.
@@ -193,7 +193,7 @@ Given API will respond with file "test_content.xml" and 201 code
 
 Responses are replayed in the order they were queued, one per request.
 
-### Assertions and debugging
+### ✅ Assertions and debugging
 
 ```gherkin
 # Assert how many requests the server received.
@@ -208,7 +208,7 @@ When I debug API requests
 
 Both assertion steps also accept the alternative phrasings `the API server should have received 3 requests` and `the API server should have 0 responses queued`, and both accept a singular noun for a count of one.
 
-### Received request assertions
+### 🔍 Received request assertions
 
 ```gherkin
 # Assert that a request with this method and path arrived.
@@ -244,7 +244,7 @@ When a step fails, its message lists the received requests, or the bodies or hea
 
 See the [test feature](tests/behat/features/apiserver.feature) for worked examples of every step.
 
-### File responses
+### 📄 File responses
 
 `API will respond with file` reads a file from the configured `paths`, searching each path in the order given until it finds a match. The content type is derived from the file extension:
 
@@ -256,7 +256,7 @@ See the [test feature](tests/behat/features/apiserver.feature) for worked exampl
 | `.txt`           | `text/plain`               |
 | anything else    | `application/octet-stream` |
 
-### Accessing the server URL from your own context
+### 🔗 Accessing the server URL from your own context
 
 To point an API client at the running server, read the URL in a `#[BeforeScenario]` hook:
 

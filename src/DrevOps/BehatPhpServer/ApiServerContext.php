@@ -208,9 +208,6 @@ class ApiServerContext extends PhpServerContext {
    *
    * Shorthand for the API response with JSON body.
    *
-   * @throws \InvalidArgumentException
-   *   If the body is not valid JSON.
-   *
    * @code
    * Given API will respond with JSON:
    * """
@@ -230,6 +227,9 @@ class ApiServerContext extends PhpServerContext {
    * }
    * """
    * @endcode
+   *
+   * @throws \InvalidArgumentException
+   *   If the body is not valid JSON.
    */
   #[Given('(the )API will respond with JSON:')]
   #[Given('(the )API will respond with JSON and :code code:')]
@@ -249,14 +249,6 @@ class ApiServerContext extends PhpServerContext {
   /**
    * Put expected file response data to the API server.
    *
-   * @param string $file_path
-   *   The path to the file, relative to the fixtures directory.
-   * @param string|null $code
-   *   The response code.
-   *
-   * @throws \RuntimeException
-   *   If no fixture paths are configured, or the file cannot be found or read.
-   *
    * @code
    * Given API will respond with file "test_data.json"
    * @endcode
@@ -264,6 +256,14 @@ class ApiServerContext extends PhpServerContext {
    * @code
    * Given API will respond with file "test_content.xml" and 201 code
    * @endcode
+   *
+   * @param string $file_path
+   *   The path to the file, relative to the fixtures directory.
+   * @param string|null $code
+   *   The response code.
+   *
+   * @throws \RuntimeException
+   *   If no fixture paths are configured, or the file cannot be found or read.
    */
   #[Given('(the )API will respond with file :file_path')]
   #[Given('(the )API will respond with file :file_path and :code code')]
@@ -472,6 +472,13 @@ class ApiServerContext extends PhpServerContext {
    * listed key holds a matching value, and unlisted keys may hold anything.
    * Nested objects match the same way. Lists and scalars must match exactly.
    *
+   * @code
+   * Then the API server should have received a "PATCH" request to "/v1/programs/1" with JSON:
+   * """
+   * {"Name": "Program 1", "Settings": {"Public": true}}
+   * """
+   * @endcode
+   *
    * @param string $method
    *   The expected request method, matched case-insensitively.
    * @param string $path
@@ -481,13 +488,6 @@ class ApiServerContext extends PhpServerContext {
    *
    * @throws \InvalidArgumentException
    *   If the expected body is not valid JSON.
-   *
-   * @code
-   * Then the API server should have received a "PATCH" request to "/v1/programs/1" with JSON:
-   * """
-   * {"Name": "Program 1", "Settings": {"Public": true}}
-   * """
-   * @endcode
    */
   #[Then('(the )API server should have received a :method request to :path with JSON:')]
   public function apiShouldHaveReceivedRequestToWithJson(string $method, string $path, PyStringNode $json): void {
