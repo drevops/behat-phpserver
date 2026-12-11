@@ -61,13 +61,13 @@ $suite = (new Suite('default'))
   ->addContext(PhpServerContext::class, [
     'webroot' => '%paths.base%/tests/behat/fixtures',
     'protocol' => 'http',
-    'host' => '0.0.0.0',
+    'host' => '127.0.0.1',
     'port' => 8888,
     'debug' => FALSE,
   ])
   ->addContext(ApiServerContext::class, [
     'protocol' => 'http',
-    'host' => '0.0.0.0',
+    'host' => '127.0.0.1',
     'port' => 8889,
     'debug' => FALSE,
     'paths' => [
@@ -320,7 +320,7 @@ See [`CONTRIBUTING.md`](CONTRIBUTING.md) for local setup, linting, testing and m
 Both servers are test tools for local and CI environments, and they listen on `127.0.0.1` by default. Keep them off any network you don't trust:
 
 - The PHP server serves every file in its document root and runs every PHP script there.
-- The API server has no authentication. Any client that reaches it can read the recorded requests and replace the queued responses through the `/admin` endpoints.
+- The API server has no authentication. Any client that reaches it can read the recorded requests and clear or add queued responses through the `/admin` endpoints.
 - The API server keeps its state in a file in the system temp directory. It restores only its own request and response classes from that file.
 
 To report a vulnerability privately, follow [`SECURITY.md`](SECURITY.md). It also lists the versions that get security fixes.

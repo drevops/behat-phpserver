@@ -55,9 +55,9 @@ The `default-branch` ruleset requires these checks:
 
 | Check | What it runs |
 |---|---|
-| `PHP <version>, Behat <major>, Deps <dependencies>, <os>` | Every job of the `Test PHP` matrix: linting, PHPUnit and Behat |
+| `PHP <version>, Behat <major>, Deps <dependencies>, <os>` | Every job of the `Test PHP` matrix: Composer validation, PHPUnit and Behat. The PHP 8.4 Ubuntu jobs with normal dependencies also lint |
 | `Security` | The CodeQL and Semgrep scans in the `Audit` workflow |
-| `Audit` | The OpenSSF Scorecard job in the `Audit` workflow. It runs on `main` only, so it shows as skipped on a pull request |
+| `Audit` | The OpenSSF Scorecard job in the `Audit` workflow. It shows as skipped on a pull request |
 | `CodeQL` | GitHub code scanning |
 | `codecov/patch`, `codecov/project` | The Codecov coverage checks |
 
