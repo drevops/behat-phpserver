@@ -47,7 +47,7 @@ Follow these rules for every pull request:
 
 - Open the pull request against `main`.
 - Add tests with every feature and every bug fix. A test for a bug fix fails without the fix.
-- Make every check on the pull request pass. The `main` branch ruleset blocks the merge until they do. The checks come from the `Test PHP` workflow and from the `Audit` workflow, which scans the code with CodeQL and Semgrep.
+- Make every check on the pull request pass. The `default-branch` ruleset blocks the merge until they do. The checks come from the `Test PHP` workflow and from the `Audit` workflow, which scans the code with CodeQL and Semgrep.
 
 To report a security issue, follow [`SECURITY.md`](SECURITY.md) instead of opening a pull request. To release a version, follow [`RELEASING.md`](RELEASING.md).
 
@@ -60,7 +60,5 @@ To apply the Scaffold repository settings, labels, security settings and ruleset
 ```bash
 curl -fsSL https://getscaffold.dev/install.sh | bash -s -- github --no-github-labels-prune --dry-run
 ```
-
-The command manages the branch ruleset named `default-branch`. Before the first run, rename the repository's `main` ruleset to `default-branch` under **Settings > Rules > Rulesets**, so the command updates it instead of adding a second ruleset.
 
 Drop `--dry-run` to apply the changes. Then follow [Harden your project](https://getscaffold.dev/harden) for the steps only the repository owner can take.
