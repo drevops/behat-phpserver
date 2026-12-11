@@ -45,9 +45,23 @@ The Behat suite binds real ports, so it can fail on machines where those ports a
 
 Follow these rules for every pull request:
 
-- Open the pull request against `main`.
+- Make the change on a branch in this repository or in your fork.
 - Add tests with every feature and every bug fix. A test for a bug fix fails without the fix.
-- Make every check on the pull request pass. The `default-branch` ruleset blocks the merge until they do. The checks come from the `Test PHP` workflow and from the `Audit` workflow, which scans the code with CodeQL and Semgrep.
+- Run `composer lint`, `composer test` and `composer test-bdd`, and fix what they report.
+- Open the pull request against `main`.
+- Make every required check pass. The `default-branch` ruleset blocks the merge until they do.
+
+The `default-branch` ruleset requires these checks:
+
+| Check | What it runs |
+|---|---|
+| `PHP <version>, Behat <major>, Deps <dependencies>, <os>` | Every job of the `Test PHP` matrix: Composer validation, PHPUnit and Behat. The PHP 8.4 Ubuntu jobs with normal dependencies also lint |
+| `Security` | The CodeQL and Semgrep scans in the `Audit` workflow |
+| `Audit` | The OpenSSF Scorecard job in the `Audit` workflow. It shows as skipped on a pull request |
+| `CodeQL` | GitHub code scanning |
+| `codecov/patch`, `codecov/project` | The Codecov coverage checks |
+
+The ruleset also blocks the merge when CodeQL or Semgrep finds a new security alert of high or critical severity, or a new alert at the error level.
 
 To report a security issue, follow [`SECURITY.md`](SECURITY.md) instead of opening a pull request. To release a version, follow [`RELEASING.md`](RELEASING.md).
 

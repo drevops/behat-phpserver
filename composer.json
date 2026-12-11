@@ -1,7 +1,7 @@
 {
     "name": "drevops/behat-phpserver",
     "description": "Behat Context to enable PHP server for tests",
-    "license": "GPL-2.0-or-later",
+    "license": "GPL-3.0-or-later",
     "type": "library",
     "keywords": [
         "behat",
