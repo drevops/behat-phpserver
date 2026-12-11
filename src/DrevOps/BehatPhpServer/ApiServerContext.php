@@ -15,6 +15,8 @@ use GuzzleHttp\RequestOptions;
  * Behat context to enable ApiServer support in tests.
  *
  * @see \DrevOps\BehatPhpServer\ApiServer\ApiServer
+ *
+ * @phpstan-type ReceivedRequest array{method: string, uri: string, query: string, headers: array<string, string>, body: string}
  */
 class ApiServerContext extends PhpServerContext {
 
@@ -162,15 +164,7 @@ class ApiServerContext extends PhpServerContext {
    */
   #[When('I debug API requests')]
   public function apiDebugRequests(): void {
-    $response = $this->client->request('GET', '/admin/requests');
-
-    if ($response->getStatusCode() !== 200) {
-      throw new \RuntimeException('Failed to fetch the API requests.');
-    }
-
-    $body = (string) $response->getBody();
-
-    $message = json_encode(json_decode($body, TRUE), JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES);
+    $message = json_encode($this->fetchRequests(), JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES);
     fwrite(STDOUT, "\nAPI Requests Debug Info:\n" . $message . "\n");
   }
 
@@ -446,6 +440,355 @@ class ApiServerContext extends PhpServerContext {
     }
 
     $this->printDebug(sprintf('Verified API server has received %s requests', $count));
+  }
+
+  /**
+   * Assert that the API server received a request with a method and path.
+   *
+   * @param string $method
+   *   The expected request method, matched case-insensitively.
+   * @param string $path
+   *   The expected path. A query string in it must match the received one.
+   *
+   * @code
+   * Then the API server should have received a "POST" request to "/v1/items"
+   * @endcode
+   *
+   * @code
+   * Then the API server should have received a "GET" request to "/v1/items?page=2"
+   * @endcode
+   */
+  #[Then('(the )API server should have received a :method request to :path')]
+  public function apiShouldHaveReceivedRequestTo(string $method, string $path): void {
+    $this->findRequests($method, $path);
+
+    $this->printDebug(sprintf('Verified API server has received a %s request to %s', strtoupper($method), $path));
+  }
+
+  /**
+   * Assert that the API server received a request with a JSON body.
+   *
+   * The expected JSON is matched as a subset: an object matches when every
+   * listed key holds a matching value, and unlisted keys may hold anything.
+   * Nested objects match the same way. Lists and scalars must match exactly.
+   *
+   * @param string $method
+   *   The expected request method, matched case-insensitively.
+   * @param string $path
+   *   The expected path. A query string in it must match the received one.
+   * @param \Behat\Gherkin\Node\PyStringNode $json
+   *   The expected JSON body.
+   *
+   * @throws \InvalidArgumentException
+   *   If the expected body is not valid JSON.
+   *
+   * @code
+   * Then the API server should have received a "PATCH" request to "/v1/programs/1" with JSON:
+   * """
+   * {"Name": "Program 1", "Settings": {"Public": true}}
+   * """
+   * @endcode
+   */
+  #[Then('(the )API server should have received a :method request to :path with JSON:')]
+  public function apiShouldHaveReceivedRequestToWithJson(string $method, string $path, PyStringNode $json): void {
+    if (!json_validate($json->getRaw())) {
+      throw new \InvalidArgumentException('Expected body must be valid JSON.');
+    }
+
+    $expected = json_decode($json->getRaw());
+    $requests = $this->findRequests($method, $path);
+
+    foreach ($requests as $request) {
+      // Objects are decoded as stdClass, so {} and [] stay distinct.
+      if (json_validate($request['body']) && static::jsonMatches($expected, json_decode($request['body']), TRUE)) {
+        $this->printDebug(sprintf('Verified API server has received a %s request to %s with the expected JSON', strtoupper($method), $path));
+
+        return;
+      }
+    }
+
+    $bodies = array_map(static fn(array $request): string => $request['body'] === '' ? '(empty)' : $request['body'], $requests);
+
+    throw new \RuntimeException(sprintf("No %s request to \"%s\" had a body matching the expected JSON. Bodies of the %s requests to \"%s\":\n%s", strtoupper($method), $path, strtoupper($method), $path, static::formatList($bodies)));
+  }
+
+  /**
+   * Assert that the API server received a request with a header value.
+   *
+   * @param string $method
+   *   The expected request method, matched case-insensitively.
+   * @param string $path
+   *   The expected path. A query string in it must match the received one.
+   * @param string $name
+   *   The header name, matched case-insensitively.
+   * @param string $value
+   *   The exact header value.
+   *
+   * @code
+   * Then the API server should have received a "POST" request to "/v1/items" with header "Content-Type" with value "application/json"
+   * @endcode
+   */
+  #[Then('(the )API server should have received a :method request to :path with header :name with value :value')]
+  public function apiShouldHaveReceivedRequestToWithHeader(string $method, string $path, string $name, string $value): void {
+    $requests = $this->findRequests($method, $path);
+
+    foreach ($requests as $request) {
+      foreach ($request['headers'] as $header_name => $header_value) {
+        if (strcasecmp($header_name, $name) === 0 && $header_value === $value) {
+          $this->printDebug(sprintf('Verified API server has received a %s request to %s with header %s', strtoupper($method), $path, $name));
+
+          return;
+        }
+      }
+    }
+
+    $headers = array_map(static fn(array $request): string => (string) json_encode($request['headers'], JSON_UNESCAPED_SLASHES), $requests);
+
+    throw new \RuntimeException(sprintf("No %s request to \"%s\" had the header \"%s\" with value \"%s\". Headers of the %s requests to \"%s\":\n%s", strtoupper($method), $path, $name, $value, strtoupper($method), $path, static::formatList($headers)));
+  }
+
+  /**
+   * Assert that the API server received no request with a method and path.
+   *
+   * @param string $method
+   *   The request method, matched case-insensitively.
+   * @param string $path
+   *   The path. A query string in it must match the received one.
+   *
+   * @code
+   * Then the API server should not have received a "DELETE" request to "/v1/items/1"
+   * @endcode
+   */
+  #[Then('(the )API server should not have received a :method request to :path')]
+  public function apiShouldNotHaveReceivedRequestTo(string $method, string $path): void {
+    $matches = $this->filterRequests($this->fetchRequests(), $method, $path);
+
+    if ($matches !== []) {
+      throw new \RuntimeException(sprintf('Expected no %s request to "%s", but received %d.', strtoupper($method), $path, count($matches)));
+    }
+
+    $this->printDebug(sprintf('Verified API server has not received a %s request to %s', strtoupper($method), $path));
+  }
+
+  /**
+   * Fetch the requests the API server received.
+   *
+   * @return array<int, ReceivedRequest>
+   *   The received requests, in the order they arrived.
+   *
+   * @throws \RuntimeException
+   *   If the requests cannot be fetched or are malformed.
+   */
+  protected function fetchRequests(): array {
+    $response = $this->client->request('GET', '/admin/requests');
+
+    if ($response->getStatusCode() !== 200) {
+      throw new \RuntimeException('Failed to fetch the API requests.');
+    }
+
+    $records = json_decode((string) $response->getBody(), TRUE);
+
+    if (!is_array($records) || !array_is_list($records)) {
+      throw new \RuntimeException('The API server returned malformed requests: Expected a list of requests.');
+    }
+
+    $requests = [];
+
+    foreach ($records as $index => $record) {
+      if (!is_array($record)) {
+        throw new \RuntimeException(sprintf('The API server returned malformed requests: Request #%d is not an object.', $index + 1));
+      }
+
+      $headers = [];
+
+      foreach (is_array($record['headers'] ?? NULL) ? $record['headers'] : [] as $header_name => $header_value) {
+        if (is_scalar($header_value)) {
+          $headers[(string) $header_name] = (string) $header_value;
+        }
+      }
+
+      $requests[] = [
+        'method' => is_string($record['method'] ?? NULL) ? $record['method'] : '',
+        'uri' => is_string($record['uri'] ?? NULL) ? $record['uri'] : '',
+        'query' => is_string($record['query'] ?? NULL) ? $record['query'] : '',
+        'headers' => $headers,
+        'body' => is_string($record['body'] ?? NULL) ? $record['body'] : '',
+      ];
+    }
+
+    return $requests;
+  }
+
+  /**
+   * Find the received requests with a method and path.
+   *
+   * @param string $method
+   *   The request method, matched case-insensitively.
+   * @param string $path
+   *   The path. A query string in it must match the received one.
+   *
+   * @return non-empty-array<int, ReceivedRequest>
+   *   The matching requests, in the order they arrived.
+   *
+   * @throws \RuntimeException
+   *   If no received request matches.
+   */
+  protected function findRequests(string $method, string $path): array {
+    $requests = $this->fetchRequests();
+    $matches = $this->filterRequests($requests, $method, $path);
+
+    if ($matches === []) {
+      $received = array_map(static fn(array $request): string => $request['method'] . ' ' . $request['uri'] . ($request['query'] === '' ? '' : '?' . $request['query']), $requests);
+      $summary = $received === [] ? 'The API server received no requests.' : "Received requests:\n" . static::formatList($received);
+
+      throw new \RuntimeException(sprintf('No %s request to "%s" was received. %s', strtoupper($method), $path, $summary));
+    }
+
+    return $matches;
+  }
+
+  /**
+   * Filter requests by method and path.
+   *
+   * @param array<int, ReceivedRequest> $requests
+   *   The requests to filter.
+   * @param string $method
+   *   The request method, matched case-insensitively.
+   * @param string $path
+   *   The path. When it holds a query string, the received query string must
+   *   carry the same parameters, in any order. Without one, any query string
+   *   matches.
+   *
+   * @return array<int, ReceivedRequest>
+   *   The matching requests, in the order they arrived.
+   */
+  protected function filterRequests(array $requests, string $method, string $path): array {
+    [$expected_uri, $expected_query] = explode('?', $path, 2) + [1 => NULL];
+
+    $matches = array_filter($requests, static function (array $request) use ($method, $expected_uri, $expected_query): bool {
+      if (strcasecmp($request['method'], $method) !== 0 || $request['uri'] !== $expected_uri) {
+        return FALSE;
+      }
+
+      return $expected_query === NULL || static::parseQuery($request['query']) === static::parseQuery($expected_query);
+    });
+
+    return array_values($matches);
+  }
+
+  /**
+   * Parse a query string into parameters with their keys sorted.
+   *
+   * @param string $query
+   *   The query string, without the leading "?".
+   *
+   * @return array<mixed, mixed>
+   *   The parameters, sorted by key at every level.
+   */
+  protected static function parseQuery(string $query): array {
+    parse_str($query, $parameters);
+
+    return static::sortKeys($parameters);
+  }
+
+  /**
+   * Sort an array by key at every level.
+   *
+   * List keys sort into their original order, so list order is kept.
+   *
+   * @param array<mixed, mixed> $data
+   *   The array to sort.
+   *
+   * @return array<mixed, mixed>
+   *   The sorted array.
+   */
+  protected static function sortKeys(array $data): array {
+    ksort($data);
+
+    foreach ($data as $key => $value) {
+      if (is_array($value)) {
+        $data[$key] = static::sortKeys($value);
+      }
+    }
+
+    return $data;
+  }
+
+  /**
+   * Check whether a decoded JSON value matches an expected one.
+   *
+   * @param mixed $expected
+   *   The expected value, decoded with objects as \stdClass.
+   * @param mixed $actual
+   *   The actual value, decoded with objects as \stdClass.
+   * @param bool $subset
+   *   TRUE to let objects carry keys the expected object does not list.
+   *   Values inside lists are always matched exactly.
+   *
+   * @return bool
+   *   TRUE if the actual value matches, FALSE otherwise.
+   */
+  protected static function jsonMatches(mixed $expected, mixed $actual, bool $subset): bool {
+    if ($expected instanceof \stdClass) {
+      if (!$actual instanceof \stdClass) {
+        return FALSE;
+      }
+
+      $expected_fields = get_object_vars($expected);
+      $actual_fields = get_object_vars($actual);
+
+      if (!$subset && count($expected_fields) !== count($actual_fields)) {
+        return FALSE;
+      }
+
+      foreach ($expected_fields as $key => $value) {
+        if (!array_key_exists($key, $actual_fields) || !static::jsonMatches($value, $actual_fields[$key], $subset)) {
+          return FALSE;
+        }
+      }
+
+      return TRUE;
+    }
+
+    if (is_array($expected)) {
+      if (!is_array($actual) || count($expected) !== count($actual)) {
+        return FALSE;
+      }
+
+      foreach ($expected as $index => $value) {
+        if (!static::jsonMatches($value, $actual[$index], FALSE)) {
+          return FALSE;
+        }
+      }
+
+      return TRUE;
+    }
+
+    // JSON has a single number type, so 1 and 1.0 are the same value.
+    if ((is_int($expected) || is_float($expected)) && (is_int($actual) || is_float($actual))) {
+      return (float) $expected === (float) $actual;
+    }
+
+    return $expected === $actual;
+  }
+
+  /**
+   * Format values as a numbered list, one value per line.
+   *
+   * @param array<int, string> $items
+   *   The values to list.
+   *
+   * @return string
+   *   The list.
+   */
+  protected static function formatList(array $items): string {
+    $lines = [];
+
+    foreach (array_values($items) as $index => $item) {
+      $lines[] = sprintf('#%d: %s', $index + 1, $item);
+    }
+
+    return implode("\n", $lines);
   }
 
 }

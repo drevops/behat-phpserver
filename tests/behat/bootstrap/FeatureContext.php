@@ -5,6 +5,7 @@ declare(strict_types=1);
 use Behat\Behat\Context\Context;
 use Behat\Behat\Context\Environment\InitializedContextEnvironment;
 use Behat\Behat\Hook\Scope\BeforeScenarioScope;
+use Behat\Gherkin\Node\PyStringNode;
 use Behat\Hook\BeforeScenario;
 use Behat\Mink\Driver\BrowserKitDriver;
 use Behat\MinkExtension\Context\MinkContext;
@@ -68,6 +69,20 @@ class FeatureContext extends MinkContext implements Context {
     }
 
     $driver->getClient()->request($method, $this->apiServerUrl . $path);
+  }
+
+  /**
+   * Send a request with the given method and a JSON body to the API server.
+   */
+  #[When('I send a :method request to :path in the API server with JSON:')]
+  public function sendJsonRequestToApiServer(string $method, string $path, PyStringNode $json): void {
+    $driver = $this->getSession()->getDriver();
+
+    if (!$driver instanceof BrowserKitDriver) {
+      throw new \Exception('This step requires BrowserKitDriver.');
+    }
+
+    $driver->getClient()->request($method, $this->apiServerUrl . $path, [], [], ['CONTENT_TYPE' => 'application/json'], $json->getRaw());
   }
 
   /**

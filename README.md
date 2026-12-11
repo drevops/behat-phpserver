@@ -29,6 +29,7 @@
 - [`ApiServerContext`](src/DrevOps/BehatPhpServer/ApiServerContext.php) - runs a mock [API server](apiserver/index.php) that replays queued responses:
   - Step definitions to queue responses inline, as JSON, or from a fixture file.
   - Step definitions to assert how many requests arrived and how many responses are still queued.
+  - Step definitions to assert the method, path, query string, JSON body and headers of a received request.
   - Records every received request for debugging.
   - Tag a scenario or a whole feature with `@apiserver` to opt in.
 
@@ -207,6 +208,40 @@ When I debug API requests
 
 Both assertion steps also accept the alternative phrasings `the API server should have received 3 requests` and `the API server should have 0 responses queued`, and both accept a singular noun for a count of one.
 
+### Received request assertions
+
+```gherkin
+# Assert that a request with this method and path arrived.
+Then the API server should have received a "POST" request to "/v1/items"
+
+# Assert the query string as well.
+Then the API server should have received a "GET" request to "/v1/items?page=2&sort=name"
+
+# Assert that a request carried these JSON values.
+Then the API server should have received a "PATCH" request to "/v1/programs/1" with JSON:
+  """
+  {"Name": "Program 1", "Settings": {"Public": true}}
+  """
+
+# Assert that a request carried a header.
+Then the API server should have received a "POST" request to "/v1/items" with header "Content-Type" with value "application/json"
+
+# Assert that no request with this method and path arrived.
+Then the API server should not have received a "DELETE" request to "/v1/items/1"
+```
+
+Each step passes when any received request matches. The steps match a request by these rules:
+
+| Part         | Match                                                                                                   |
+|--------------|---------------------------------------------------------------------------------------------------------|
+| Method       | Case-insensitive.                                                                                       |
+| Path         | Exact. A path without `?` matches any query string.                                                     |
+| Query string | Compared as parameters when the path holds `?`. Parameter order and encoding are ignored; list order counts. |
+| JSON body    | Subset. Each listed object key must hold a matching value, and unlisted keys may hold any value. Nested objects match the same way. Lists and other values match exactly. |
+| Header       | Case-insensitive name, exact value.                                                                     |
+
+When a step fails, its message lists the received requests, or the bodies or headers of the requests with that method and path.
+
 See the [test feature](tests/behat/features/apiserver.feature) for worked examples of every step.
 
 ### File responses
@@ -277,7 +312,7 @@ The step definitions cover the common cases. The mock server also exposes the en
 | Method   | Endpoint           | Result                                                          |
 |----------|--------------------|-----------------------------------------------------------------|
 | `GET`    | `/admin/status`    | `200 OK`. Reports the counts in the headers below.              |
-| `GET`    | `/admin/requests`  | `200 OK` with the recorded requests as JSON.                     |
+| `GET`    | `/admin/requests`  | `200 OK` with the recorded requests as JSON. Each request has a `method`, `uri`, `headers`, `body` and `query`. |
 | `DELETE` | `/admin/requests`  | `200 OK`. Clears the recorded requests.                          |
 | `GET`    | `/admin/responses` | `200 OK` with the queued responses as JSON.                      |
 | `DELETE` | `/admin/responses` | `200 OK`. Clears the queued responses.                           |
