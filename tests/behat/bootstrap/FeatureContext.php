@@ -14,6 +14,8 @@ use Behat\Step\Then;
 use Behat\Step\When;
 use DrevOps\BehatPhpServer\ApiServerContext;
 use DrevOps\BehatPhpServer\PhpServerContext;
+use GuzzleHttp\Client;
+use GuzzleHttp\RequestOptions;
 
 /**
  * Defines application features from the specific context.
@@ -76,13 +78,10 @@ class FeatureContext extends MinkContext implements Context {
    */
   #[When('I send a :method request to :path in the API server with JSON:')]
   public function sendJsonRequestToApiServer(string $method, string $path, PyStringNode $json): void {
-    $driver = $this->getSession()->getDriver();
-
-    if (!$driver instanceof BrowserKitDriver) {
-      throw new \Exception('This step requires BrowserKitDriver.');
-    }
-
-    $driver->getClient()->request($method, $this->apiServerUrl . $path, [], [], ['CONTENT_TYPE' => 'application/json'], $json->getRaw());
+    // Older BrowserKit releases replace the Content-Type of a raw body with
+    // "text/plain", so the request is sent with Guzzle instead.
+    $client = new Client([RequestOptions::HTTP_ERRORS => FALSE]);
+    $client->request($method, $this->apiServerUrl . $path, [RequestOptions::HEADERS => ['Content-Type' => 'application/json'], RequestOptions::BODY => $json->getRaw()]);
   }
 
   /**
