@@ -14,6 +14,7 @@
 [![Total Downloads](https://poser.pugx.org/drevops/behat-phpserver/downloads)](https://packagist.org/packages/drevops/behat-phpserver)
 ![LICENSE](https://img.shields.io/github/license/drevops/behat-phpserver)
 ![Renovate](https://img.shields.io/badge/renovate-enabled-green?logo=renovatebot)
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/drevops/behat-phpserver/badge)](https://scorecard.dev/viewer/?uri=github.com/drevops/behat-phpserver)
 
 [![Vortex Ecosystem](https://img.shields.io/badge/%F0%9F%8C%80-Vortex%20Ecosystem-2C5A68?style=for-the-badge&labelColor=65ACBC)](https://github.com/drevops/vortex)
 </div>
@@ -84,7 +85,7 @@ return (new Config())->withProfile($profile);
 
 Serves static assets from a pre-defined document root.
 
-This context adds no step definitions. It starts the server before a tagged scenario and stops it afterwards, so tag the scenarios that need it:
+This context adds no step definitions. It starts the server before a tagged scenario and stops it afterward, so tag the scenarios that need it:
 
 ```gherkin
 @phpserver
@@ -312,7 +313,11 @@ An error response carries its message in the status line and in a JSON body, suc
 
 ## 🤝 Contributing
 
-See [`CONTRIBUTING.md`](CONTRIBUTING.md) for local setup, linting, testing and maintenance.
+See [`CONTRIBUTING.md`](CONTRIBUTING.md) for local setup, linting, testing and maintenance. [`RELEASING.md`](RELEASING.md) lists the steps to release a version.
+
+## 🔒 Security
+
+To report a vulnerability privately, follow [`SECURITY.md`](SECURITY.md). It also lists the versions that get security fixes.
 
 ---
 _This repository was created using the [Scaffold](https://getscaffold.dev/) project template_

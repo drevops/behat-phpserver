@@ -7,9 +7,9 @@ This file provides guidance to AI agents when working with code in this reposito
 This is a Composer library that provides two Behat contexts for running PHP's built-in web server during tests. It ships classes only - there is no CLI command and no binary.
 
 - `PhpServerContext` serves static files from a configurable document root.
-- `ApiServerContext` runs a small RESTful mock API server that returns queued responses, so tests can drive an application against predictable API behaviour.
+- `ApiServerContext` runs a small RESTful mock API server that returns queued responses, so tests can drive an application against predictable API behavior.
 
-Both contexts start a server before each scenario and stop it afterwards.
+Both contexts start a server before each scenario and stop it afterward.
 
 ## Architecture
 
@@ -48,9 +48,9 @@ Prefer these over calling the underlying binaries directly.
 
 ## Code quality standards
 
-1. **PHP_CodeSniffer** - Drupal coding standards plus the DrevOps standard and a strict types requirement. Config: `phpcs.xml`. The `Drupal.Files.LineLength.TooLong` sniff is excluded.
+1. **PHP_CodeSniffer** - Drupal coding standards plus the DrevOps standard and a strict types requirement. Config: `phpcs.xml`. The `Drupal.Files.LineLength.TooLong` sniff is excluded, and `Squiz.Classes.ClassFileName.NoMatch` is excluded for `apiserver/index.php`, which declares several classes.
 2. **PHPStan** - level 9 across `src`, `apiserver` and `tests`. Config: `phpstan.neon`.
-3. **Rector** - targets PHP 8.3, matching the `>=8.3` requirement in `composer.json`. Config: `rector.php`. Raise the Rector PHP set only when the composer constraint moves with it.
+3. **Rector** - targets PHP 8.3, matching the `>=8.3` requirement in `composer.json`, and applies the PHPUnit code quality set, so test classes are `final` and data providers yield their cases. Config: `rector.php`. Raise the Rector PHP set only when the composer constraint moves with it.
 4. **gherkinlint** - lints the feature files. Config: `gherkinlint.json`.
 
 ### Coding conventions
@@ -78,21 +78,29 @@ Build a test double with `createStub()` or `getStubBuilder()` unless the test ca
 
 ## CI
 
-`.github/workflows/test-php.yml` runs the matrix PHP 8.3, 8.4 and 8.5, against Behat 3 and Behat 4, with `normal` and `lowest` dependencies, on both `ubuntu-latest` and `macos-latest`. Both operating systems are tested on purpose - see Known issues.
+`.github/workflows/test-php.yml` runs the matrix PHP 8.3, 8.4, 8.5 and 8.6, against Behat 3 and Behat 4, with `normal` and `lowest` dependencies, on both `ubuntu-latest` and `macos-latest`. Both operating systems are tested on purpose - see Known issues. The workflow also runs daily on a schedule. Every workflow starts from `permissions: {}` and grants each job its own permissions.
 
-Each job picks its Behat major with `composer update --with="behat/behat:^3"` or `^4`. Composer combines that temporary constraint with the `^3.32.0 || ^4.0@alpha` range in `composer.json` rather than replacing it, so the `lowest` jobs still start from the `composer.json` floors. The dev constraints allow both majors for the same reason: `friends-of-behat/mink-extension` is `^2.7.5 || ^3.0@alpha`, and `dvdoug/behat-code-coverage` is `^5.3.7`, since 5.5.0 is its first release that allows Behat 4. `prefer-stable` keeps a plain `composer install` on Behat 3.
+Each job picks its Behat major with `composer update --no-scripts --with="behat/behat:^3"` or `^4`. Composer combines that temporary constraint with the `^3.32.0 || ^4.0@alpha` range in `composer.json` rather than replacing it, so the `lowest` jobs still start from the `composer.json` floors. The dev constraints allow both majors for the same reason: `friends-of-behat/mink-extension` is `^2.7.5 || ^3.0@alpha`, and `dvdoug/behat-code-coverage` is `^5.3.7`, since 5.5.0 is its first release that allows Behat 4. A plain `composer install` resolves Behat 4.
 
 Each job also picks a Guzzle major from its dependency level. The `normal` jobs add `--with="guzzlehttp/guzzle:^8"` and the `lowest` jobs add `--with="guzzlehttp/guzzle:^7"`, so Guzzle 8 runs at its newest release and Guzzle 7 at the floor of the `^7.15.3 || ^8` range in `composer.json`. That range resolves to the same versions without the pins. The pins make the install fail when another dependency stops allowing either major, so the matrix can't lose a major without a failing job.
 
 `require-dev` holds `symfony/dependency-injection` `^6.4 || ^7.0 || ^8.0`, even though no code in this repository uses it directly. `dvdoug/behat-code-coverage` builds its services with the `PhpFileLoader` from `symfony/dependency-injection`, and `friends-of-behat/mink-extension` 3.0 requires `symfony/config` 7.4 or newer, but no package declares that `symfony/dependency-injection` 5.4 can't load with that `symfony/config`. Without the floor, the Behat 4 `lowest` jobs resolve exactly that pair, and Behat stops with a fatal error before it runs a scenario.
 
-Job names follow `PHP <version>, Behat <major>, Deps <dependencies> on <os>`, for example `PHP 8.4, Behat 4, Deps lowest on ubuntu-latest`. The `main` ruleset requires every job by that name, plus `codecov/patch` and `codecov/project`, so a change to the job names needs the same change to the ruleset's required status checks.
+Job names follow `PHP <version>, Behat <major>, Deps <dependencies>, <os>`, for example `PHP 8.4, Behat 4, Deps lowest, ubuntu-latest`. The `main` ruleset requires every job by that name, plus `codecov/patch` and `codecov/project`, so a change to the job names needs the same change to the ruleset's required status checks.
 
 Linting runs on Ubuntu with PHP 8.4 and normal dependencies, once per Behat major, so PHPStan checks the code against both Behat majors, and against Guzzle 8 only. `ApiServerContextTest` uses types that only Guzzle 8 declares, the generic `HandlerStack<...>` and the `HistoryTransaction` shape that `Middleware::history()` records, so PHPStan reports errors when it runs against Guzzle 7. Keep those types, because CI lints against Guzzle 8. The coverage threshold check and the Codecov uploads run once, on the Behat 3 job of that combination.
 
 The `lowest` half of the matrix resolves every dependency to the floor its constraint allows, so it is sensitive to `config.policy.advisories.block` in `composer.json`. Leave that set to `true`. Setting it to `false` lets Composer select releases with known security advisories, and the floors it then reaches (Guzzle 7.9, `guzzlehttp/promises` 1.5, `symfony/http-client` 6.0) emit PHP 8.4 deprecations that Behat converts into step failures, so the whole BDD suite fails on PHP 8.4 and 8.5.
 
-The coverage threshold check fails the build when coverage drops below 80%, and it reads the PHPUnit report only. Behat coverage does not count towards it even though Codecov merges both, so a change that is covered solely by a feature file will still push the measured number down. The threshold can be moved with the `CI_CODE_COVERAGE_THRESHOLD` repository variable.
+The coverage threshold check fails the build when coverage drops below 80%, and it reads the PHPUnit report only. Behat coverage does not count toward it even though Codecov merges both, so a change that is covered solely by a feature file will still push the measured number down. The threshold can be moved with the `CI_CODE_COVERAGE_THRESHOLD` repository variable.
+
+## Releasing
+
+`RELEASING.md` describes how to release the package. A release starts by publishing Release Drafter's draft on the **Releases** page with a bare version tag such as `1.2.3`. It attaches no assets. When asked to release a version, follow it. Update it in the same change as any release workflow.
+
+## Security audit
+
+`.github/workflows/audit.yml` runs OpenSSF Scorecard, CodeQL and Semgrep. The results appear under **Security > Code scanning** in the GitHub repository.
 
 ## Known issues
 
@@ -123,4 +131,9 @@ This project was generated from the [Scaffold](https://getscaffold.dev/) templat
 
 The skill directory is fetched on demand and is git-ignored - it is not committed to the project.
 
-Note that the template assumes a CLI command application or a single-file script. This project is a library, so an update run generates command stubs (`src/Command/`, a root-level `behat-phpserver` binary, and their functional tests) that must be deleted afterwards, and `composer.json` needs its `require`, `autoload` and `replace` entries preserved by hand.
+Run the installer as a class library with `--no-php-command --no-php-script`, and with `--no-phar --no-nodejs --no-shell --no-docker --no-docs --no-pr-template --no-ai-arch-docs`. After the run, reconcile the output with the project by hand:
+
+- Delete the placeholder `src/Example.php` and `tests/phpunit/Unit/ExampleUnitTest.php`.
+- Delete `.github/workflows/update-dependencies.yml`. This project runs Renovate through the Renovate app only.
+- Keep the project's `require`, `autoload`, `replace` and `config.policy.advisories.block` entries in `composer.json`, and its Behat-specific dev dependencies.
+- Merge the template's changes into `test-php.yml`, `phpcs.xml`, `phpstan.neon`, `phpunit.xml` and `rector.php` without losing the Behat matrix, the `apiserver` paths and the `.logs/phpunit/` and `.logs/behat/` report paths.
