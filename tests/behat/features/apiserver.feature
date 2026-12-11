@@ -309,6 +309,92 @@ Feature: API Server
     And the API server should have 0 received requests
     And the API server should have 1 queued response
 
+  #
+  # Received request assertions
+  #
+  Scenario: Assert the method and path of received requests
+    Given API server is running
+    And API server is reset
+    And the API will respond with JSON:
+      """
+      {"status": "ok"}
+      """
+    And the API will respond with JSON:
+      """
+      {"status": "ok"}
+      """
+    When I send a GET request to "/v1/items?sort=name&page=2" in the API server
+    And I send a DELETE request to "/v1/items/1" in the API server
+    Then the API server should have received a "GET" request to "/v1/items"
+    And the API server should have received a "get" request to "/v1/items"
+    And the API server should have received a "GET" request to "/v1/items?page=2&sort=name"
+    And the API server should have received a "DELETE" request to "/v1/items/1"
+    And the API server should not have received a "POST" request to "/v1/items"
+    And the API server should not have received a "GET" request to "/v1/items?page=3"
+    And the API server should not have received a "GET" request to "/v1/items/1"
+
+  Scenario: Assert the JSON body of a received request
+    Given API server is running
+    And API server is reset
+    And the API will respond with JSON:
+      """
+      {"status": "ok"}
+      """
+    And the API will respond with JSON:
+      """
+      {"status": "ok"}
+      """
+    When I send a PATCH request to "/v1/programs/1" in the API server with JSON:
+      """
+      {"Name": "Program 0", "Settings": {"Public": false}}
+      """
+    And I send a PATCH request to "/v1/programs/1" in the API server with JSON:
+      """
+      {"Id": 1, "Name": "Program 1", "Settings": {"Public": true, "Order": 3}, "Tags": ["a", "b"]}
+      """
+    Then the API server should have received a "PATCH" request to "/v1/programs/1" with JSON:
+      """
+      {"Name": "Program 1", "Settings": {"Public": true}}
+      """
+    And the API server should have received a "PATCH" request to "/v1/programs/1" with JSON:
+      """
+      {"Tags": ["a", "b"]}
+      """
+    And the API server should have received a "PATCH" request to "/v1/programs/1" with JSON:
+      """
+      {"Settings": {"Public": false}}
+      """
+
+  Scenario: Assert a JSON body of 0
+    Given API server is running
+    And API server is reset
+    And the API will respond with JSON:
+      """
+      {"status": "ok"}
+      """
+    When I send a PUT request to "/v1/counter" in the API server with JSON:
+      """
+      0
+      """
+    Then the API server should have received a "PUT" request to "/v1/counter" with JSON:
+      """
+      0
+      """
+
+  Scenario: Assert a header of a received request
+    Given API server is running
+    And API server is reset
+    And the API will respond with JSON:
+      """
+      {"status": "ok"}
+      """
+    When I send a POST request to "/v1/items" in the API server with JSON:
+      """
+      {"Name": "Item 1"}
+      """
+    Then the API server should have received a "POST" request to "/v1/items" with header "Content-Type" with value "application/json"
+    And the API server should have received a "POST" request to "/v1/items" with header "content-type" with value "application/json"
+
   Scenario: Debug API requests shows request information
     Given API server is running
     And API server is reset

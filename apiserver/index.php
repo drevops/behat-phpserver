@@ -19,7 +19,7 @@
  *   > X-Received-Requests: 1
  *   > X-Queued-Responses: 0
  *   > Content-Type: application/json
- *   > [{'method': 'GET', 'uri': '/', 'headers': {}, 'body': 'string'}]
+ *   > [{'method': 'GET', 'uri': '/', 'headers': {}, 'body': 'string', 'query': 'page=1'}]
  *
  * - DELETE `/admin/requests`: Delete all received requests.
  *   > HTTP/1.1 200 OK
@@ -186,12 +186,31 @@ class ApiServer {
    *   The request object.
    */
   protected function createRequest(): Request {
+    [$uri, $query] = static::splitRequestUri(isset($_SERVER['REQUEST_URI']) && is_scalar($_SERVER['REQUEST_URI']) ? (string) $_SERVER['REQUEST_URI'] : '/');
+    $body = file_get_contents('php://input');
+
     return new Request(
       isset($_SERVER['REQUEST_METHOD']) && is_string($_SERVER['REQUEST_METHOD']) ? $_SERVER['REQUEST_METHOD'] : 'GET',
-      isset($_SERVER['REQUEST_URI']) && is_scalar($_SERVER['REQUEST_URI']) ? (string) strtok((string) $_SERVER['REQUEST_URI'], '?') : '/',
+      $uri,
       getallheaders(),
-      file_get_contents('php://input') ?: ''
+      $body === FALSE ? '' : $body,
+      $query
     );
+  }
+
+  /**
+   * Split a request URI into its path and its query string.
+   *
+   * @param string $request_uri
+   *   The request URI.
+   *
+   * @return array{0: string, 1: string}
+   *   The path, and the query string without the leading "?".
+   */
+  protected static function splitRequestUri(string $request_uri): array {
+    [$uri, $query] = explode('?', $request_uri, 2) + [1 => ''];
+
+    return [$uri, $query];
   }
 
   /**
@@ -367,6 +386,7 @@ class Request {
      */
     public array $headers = [],
     public string $body = '',
+    public string $query = '',
   ) {
   }
 

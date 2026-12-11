@@ -1041,6 +1041,569 @@ final class ApiServerContextTest extends TestCase {
   }
 
   /**
+   * Test asserting that a request with a method and path was received.
+   *
+   * @param array<int, array<string, mixed>> $records
+   *   Requests the server reports as received.
+   * @param string $method
+   *   Method to assert.
+   * @param string $path
+   *   Path to assert.
+   * @param string|null $expected_message
+   *   The expected exception message, or NULL when the assertion passes.
+   */
+  #[DataProvider('dataProviderApiShouldHaveReceivedRequestTo')]
+  public function testApiShouldHaveReceivedRequestTo(array $records, string $method, string $path, ?string $expected_message): void {
+    $history = new \ArrayObject();
+    $context = $this->createContextWithClient([$this->createRequestsResponse($records)], $history);
+
+    if ($expected_message !== NULL) {
+      $this->expectException(\RuntimeException::class);
+      $this->expectExceptionMessage($expected_message);
+    }
+
+    $context->apiShouldHaveReceivedRequestTo($method, $path);
+
+    $request = $this->getHistoryRequest($history, 0);
+    $this->assertSame('GET', $request->getMethod());
+    $this->assertSame('/admin/requests', (string) $request->getUri());
+  }
+
+  /**
+   * Data provider for received request tests.
+   *
+   * @return \Iterator<string, array<string, mixed>>
+   *   Test cases.
+   */
+  public static function dataProviderApiShouldHaveReceivedRequestTo(): \Iterator {
+    $records = [
+      ['method' => 'GET', 'uri' => '/v1/items', 'query' => 'sort=name&page=2&tags[]=a&tags[]=b', 'headers' => [], 'body' => ''],
+      ['method' => 'DELETE', 'uri' => '/v1/items/1', 'query' => '', 'headers' => [], 'body' => ''],
+    ];
+
+    yield 'method and path match' => [
+      'records' => $records,
+      'method' => 'DELETE',
+      'path' => '/v1/items/1',
+      'expected_message' => NULL,
+    ];
+    yield 'method matches case-insensitively' => [
+      'records' => $records,
+      'method' => 'delete',
+      'path' => '/v1/items/1',
+      'expected_message' => NULL,
+    ];
+    yield 'path without query matches any query' => [
+      'records' => $records,
+      'method' => 'GET',
+      'path' => '/v1/items',
+      'expected_message' => NULL,
+    ];
+    yield 'query matches in any parameter order' => [
+      'records' => $records,
+      'method' => 'GET',
+      'path' => '/v1/items?page=2&tags[]=a&tags[]=b&sort=name',
+      'expected_message' => NULL,
+    ];
+    yield 'query matches with different encoding' => [
+      'records' => [['method' => 'GET', 'uri' => '/search', 'query' => 'q=two+words', 'headers' => [], 'body' => '']],
+      'method' => 'GET',
+      'path' => '/search?q=two%20words',
+      'expected_message' => NULL,
+    ];
+    yield 'parameter without a value matches an empty value' => [
+      'records' => [['method' => 'GET', 'uri' => '/search', 'query' => 'flag=&q=x', 'headers' => [], 'body' => '']],
+      'method' => 'GET',
+      'path' => '/search?q=x&flag',
+      'expected_message' => NULL,
+    ];
+    yield 'dots in parameter names are kept' => [
+      'records' => [['method' => 'GET', 'uri' => '/search', 'query' => 'filter_name=x', 'headers' => [], 'body' => '']],
+      'method' => 'GET',
+      'path' => '/search?filter.name=x',
+      'expected_message' => 'No GET request to "/search?filter.name=x" was received.',
+    ];
+    yield 'repeated parameter keeps every value' => [
+      'records' => [['method' => 'GET', 'uri' => '/search', 'query' => 'a=1&a=2', 'headers' => [], 'body' => '']],
+      'method' => 'GET',
+      'path' => '/search?a=2',
+      'expected_message' => 'No GET request to "/search?a=2" was received.',
+    ];
+    yield 'query with different value' => [
+      'records' => $records,
+      'method' => 'GET',
+      'path' => '/v1/items?page=3&tags[]=a&tags[]=b&sort=name',
+      'expected_message' => "No GET request to \"/v1/items?page=3&tags[]=a&tags[]=b&sort=name\" was received. Received requests:\n#1: GET /v1/items?sort=name&page=2&tags[]=a&tags[]=b\n#2: DELETE /v1/items/1",
+    ];
+    yield 'query with list in different order' => [
+      'records' => $records,
+      'method' => 'GET',
+      'path' => '/v1/items?page=2&tags[]=b&tags[]=a&sort=name',
+      'expected_message' => 'No GET request to "/v1/items?page=2&tags[]=b&tags[]=a&sort=name" was received.',
+    ];
+    yield 'query with missing parameter' => [
+      'records' => $records,
+      'method' => 'GET',
+      'path' => '/v1/items?page=2',
+      'expected_message' => 'No GET request to "/v1/items?page=2" was received.',
+    ];
+    yield 'empty query expected' => [
+      'records' => $records,
+      'method' => 'GET',
+      'path' => '/v1/items?',
+      'expected_message' => 'No GET request to "/v1/items?" was received.',
+    ];
+    yield 'empty query matches request without one' => [
+      'records' => $records,
+      'method' => 'DELETE',
+      'path' => '/v1/items/1?',
+      'expected_message' => NULL,
+    ];
+    yield 'different method' => [
+      'records' => $records,
+      'method' => 'post',
+      'path' => '/v1/items',
+      'expected_message' => 'No POST request to "/v1/items" was received.',
+    ];
+    yield 'different path' => [
+      'records' => $records,
+      'method' => 'GET',
+      'path' => '/v1/items/1',
+      'expected_message' => 'No GET request to "/v1/items/1" was received.',
+    ];
+    yield 'path is not a prefix match' => [
+      'records' => $records,
+      'method' => 'GET',
+      'path' => '/v1',
+      'expected_message' => 'No GET request to "/v1" was received.',
+    ];
+    yield 'no requests received' => [
+      'records' => [],
+      'method' => 'GET',
+      'path' => '/v1/items',
+      'expected_message' => 'No GET request to "/v1/items" was received. The API server received no requests.',
+    ];
+  }
+
+  /**
+   * Test asserting that a request with a method and path was not received.
+   *
+   * @param array<int, array<string, mixed>> $records
+   *   Requests the server reports as received.
+   * @param string $method
+   *   Method to assert.
+   * @param string $path
+   *   Path to assert.
+   * @param string|null $expected_message
+   *   The expected exception message, or NULL when the assertion passes.
+   */
+  #[DataProvider('dataProviderApiShouldNotHaveReceivedRequestTo')]
+  public function testApiShouldNotHaveReceivedRequestTo(array $records, string $method, string $path, ?string $expected_message): void {
+    $context = $this->createContextWithClient([$this->createRequestsResponse($records)]);
+
+    if ($expected_message !== NULL) {
+      $this->expectException(\RuntimeException::class);
+      $this->expectExceptionMessage($expected_message);
+    }
+
+    $context->apiShouldNotHaveReceivedRequestTo($method, $path);
+
+    $this->addToAssertionCount(1);
+  }
+
+  /**
+   * Data provider for not received request tests.
+   *
+   * @return \Iterator<string, array<string, mixed>>
+   *   Test cases.
+   */
+  public static function dataProviderApiShouldNotHaveReceivedRequestTo(): \Iterator {
+    $records = [
+      ['method' => 'POST', 'uri' => '/v1/items', 'query' => 'page=1', 'headers' => [], 'body' => ''],
+      ['method' => 'POST', 'uri' => '/v1/items', 'query' => '', 'headers' => [], 'body' => ''],
+    ];
+
+    yield 'no requests received' => [
+      'records' => [],
+      'method' => 'POST',
+      'path' => '/v1/items',
+      'expected_message' => NULL,
+    ];
+    yield 'different method' => [
+      'records' => $records,
+      'method' => 'GET',
+      'path' => '/v1/items',
+      'expected_message' => NULL,
+    ];
+    yield 'different query' => [
+      'records' => $records,
+      'method' => 'POST',
+      'path' => '/v1/items?page=2',
+      'expected_message' => NULL,
+    ];
+    yield 'one matching request' => [
+      'records' => $records,
+      'method' => 'POST',
+      'path' => '/v1/items?page=1',
+      'expected_message' => 'Expected no POST request to "/v1/items?page=1", but received 1.',
+    ];
+    yield 'several matching requests' => [
+      'records' => $records,
+      'method' => 'post',
+      'path' => '/v1/items',
+      'expected_message' => 'Expected no POST request to "/v1/items", but received 2.',
+    ];
+  }
+
+  /**
+   * Test asserting that a request with a JSON body was received.
+   *
+   * @param array<int, array<string, mixed>> $records
+   *   Requests the server reports as received.
+   * @param string $json
+   *   The expected JSON body.
+   * @param string|null $expected_message
+   *   The expected exception message, or NULL when the assertion passes.
+   */
+  #[DataProvider('dataProviderApiShouldHaveReceivedRequestToWithJson')]
+  public function testApiShouldHaveReceivedRequestToWithJson(array $records, string $json, ?string $expected_message): void {
+    $context = $this->createContextWithClient([$this->createRequestsResponse($records)]);
+
+    if ($expected_message !== NULL) {
+      $this->expectException(\RuntimeException::class);
+      $this->expectExceptionMessage($expected_message);
+    }
+
+    $context->apiShouldHaveReceivedRequestToWithJson('PATCH', '/v1/programs/1', new PyStringNode([$json], 1));
+
+    $this->addToAssertionCount(1);
+  }
+
+  /**
+   * Data provider for received JSON body tests.
+   *
+   * @return \Iterator<string, array<string, mixed>>
+   *   Test cases.
+   */
+  public static function dataProviderApiShouldHaveReceivedRequestToWithJson(): \Iterator {
+    $records = [
+      ['method' => 'PATCH', 'uri' => '/v1/programs/1', 'query' => '', 'headers' => [], 'body' => '{"Name":"Program 0"}'],
+      ['method' => 'PATCH', 'uri' => '/v1/programs/1', 'query' => '', 'headers' => [], 'body' => '{"Name":"Program 1","Settings":{"Public":true,"Order":3}}'],
+      ['method' => 'POST', 'uri' => '/v1/programs/1', 'query' => '', 'headers' => [], 'body' => '{"Name":"Program 2"}'],
+    ];
+
+    yield 'subset of a later request' => [
+      'records' => $records,
+      'json' => '{"Name": "Program 1", "Settings": {"Public": true}}',
+      'expected_message' => NULL,
+    ];
+    yield 'subset of an earlier request' => [
+      'records' => $records,
+      'json' => '{"Name": "Program 0"}',
+      'expected_message' => NULL,
+    ];
+    yield 'empty object matches any object body' => [
+      'records' => $records,
+      'json' => '{}',
+      'expected_message' => NULL,
+    ];
+    yield 'body of a request with another method is ignored' => [
+      'records' => $records,
+      'json' => '{"Name": "Program 2"}',
+      'expected_message' => "No PATCH request to \"/v1/programs/1\" had a body matching the expected JSON. Bodies of the PATCH requests to \"/v1/programs/1\":\n#1: {\"Name\":\"Program 0\"}\n#2: {\"Name\":\"Program 1\",\"Settings\":{\"Public\":true,\"Order\":3}}",
+    ];
+    yield 'nested value differs' => [
+      'records' => $records,
+      'json' => '{"Settings": {"Public": false}}',
+      'expected_message' => 'No PATCH request to "/v1/programs/1" had a body matching the expected JSON.',
+    ];
+    yield 'empty body is listed as empty' => [
+      'records' => [['method' => 'PATCH', 'uri' => '/v1/programs/1', 'query' => '', 'headers' => [], 'body' => '']],
+      'json' => '{}',
+      'expected_message' => "Bodies of the PATCH requests to \"/v1/programs/1\":\n#1: (empty)",
+    ];
+    yield 'body that is not JSON never matches' => [
+      'records' => [['method' => 'PATCH', 'uri' => '/v1/programs/1', 'query' => '', 'headers' => [], 'body' => 'Name=Program']],
+      'json' => '{}',
+      'expected_message' => '#1: Name=Program',
+    ];
+    yield 'no request with the method and path' => [
+      'records' => [],
+      'json' => '{}',
+      'expected_message' => 'No PATCH request to "/v1/programs/1" was received. The API server received no requests.',
+    ];
+  }
+
+  /**
+   * Test that an invalid expected JSON body is refused before any request.
+   */
+  public function testApiShouldHaveReceivedRequestToWithJsonThrowsOnInvalidJson(): void {
+    $history = new \ArrayObject();
+    $context = $this->createContextWithClient([], $history);
+    $exception = NULL;
+
+    try {
+      $context->apiShouldHaveReceivedRequestToWithJson('POST', '/v1/items', new PyStringNode(['{invalid'], 1));
+    }
+    catch (\InvalidArgumentException $invalid_argument_exception) {
+      $exception = $invalid_argument_exception;
+    }
+
+    $this->assertInstanceOf(\InvalidArgumentException::class, $exception);
+    $this->assertSame('Expected body must be valid JSON.', $exception->getMessage());
+    $this->assertCount(0, $history);
+  }
+
+  /**
+   * Test matching a decoded JSON value against an expected one.
+   *
+   * @param string $expected
+   *   The expected JSON.
+   * @param string $actual
+   *   The actual JSON.
+   * @param bool $subset
+   *   Whether objects may carry unlisted keys.
+   * @param bool $expected_result
+   *   Whether the values are expected to match.
+   */
+  #[DataProvider('dataProviderJsonMatches')]
+  public function testJsonMatches(string $expected, string $actual, bool $subset, bool $expected_result): void {
+    $result = self::callProtectedMethod(ApiServerContext::class, 'jsonMatches', [json_decode($expected), json_decode($actual), $subset]);
+
+    $this->assertSame($expected_result, $result);
+  }
+
+  /**
+   * Data provider for JSON matching tests.
+   *
+   * @return \Iterator<string, array<string, mixed>>
+   *   Test cases.
+   */
+  public static function dataProviderJsonMatches(): \Iterator {
+    yield 'identical objects' => ['expected' => '{"a": 1}', 'actual' => '{"a": 1}', 'subset' => TRUE, 'expected_result' => TRUE];
+    yield 'object subset' => ['expected' => '{"a": 1}', 'actual' => '{"a": 1, "b": 2}', 'subset' => TRUE, 'expected_result' => TRUE];
+    yield 'object subset in exact mode' => ['expected' => '{"a": 1}', 'actual' => '{"a": 1, "b": 2}', 'subset' => FALSE, 'expected_result' => FALSE];
+    yield 'object key order is ignored' => ['expected' => '{"b": 2, "a": 1}', 'actual' => '{"a": 1, "b": 2}', 'subset' => FALSE, 'expected_result' => TRUE];
+    yield 'missing key' => ['expected' => '{"c": 1}', 'actual' => '{"a": 1, "b": 2}', 'subset' => TRUE, 'expected_result' => FALSE];
+    yield 'expected null matches null' => ['expected' => '{"a": null}', 'actual' => '{"a": null}', 'subset' => TRUE, 'expected_result' => TRUE];
+    yield 'expected null does not match missing key' => ['expected' => '{"a": null}', 'actual' => '{}', 'subset' => TRUE, 'expected_result' => FALSE];
+    yield 'nested object subset' => ['expected' => '{"a": {"b": true}}', 'actual' => '{"a": {"b": true, "c": false}, "d": 1}', 'subset' => TRUE, 'expected_result' => TRUE];
+    yield 'nested value differs' => ['expected' => '{"a": {"b": true}}', 'actual' => '{"a": {"b": false}}', 'subset' => TRUE, 'expected_result' => FALSE];
+    yield 'numeric keys' => ['expected' => '{"0": "x"}', 'actual' => '{"0": "x", "1": "y"}', 'subset' => TRUE, 'expected_result' => TRUE];
+    yield 'empty object matches object' => ['expected' => '{}', 'actual' => '{"a": 1}', 'subset' => TRUE, 'expected_result' => TRUE];
+    yield 'empty object does not match empty list' => ['expected' => '{}', 'actual' => '[]', 'subset' => TRUE, 'expected_result' => FALSE];
+    yield 'empty list does not match empty object' => ['expected' => '[]', 'actual' => '{}', 'subset' => TRUE, 'expected_result' => FALSE];
+    yield 'object does not match scalar' => ['expected' => '{"a": {}}', 'actual' => '{"a": "x"}', 'subset' => TRUE, 'expected_result' => FALSE];
+    yield 'identical lists' => ['expected' => '[1, "a", true]', 'actual' => '[1, "a", true]', 'subset' => TRUE, 'expected_result' => TRUE];
+    yield 'list is not a subset' => ['expected' => '[1, 2]', 'actual' => '[1, 2, 3]', 'subset' => TRUE, 'expected_result' => FALSE];
+    yield 'list order matters' => ['expected' => '[1, 2]', 'actual' => '[2, 1]', 'subset' => TRUE, 'expected_result' => FALSE];
+    yield 'list does not match object' => ['expected' => '{"a": [1]}', 'actual' => '{"a": {"0": 1}}', 'subset' => TRUE, 'expected_result' => FALSE];
+    yield 'objects in lists match exactly' => ['expected' => '[{"a": 1}]', 'actual' => '[{"a": 1, "b": 2}]', 'subset' => TRUE, 'expected_result' => FALSE];
+    yield 'objects in lists ignore key order' => ['expected' => '[{"b": 2, "a": 1}]', 'actual' => '[{"a": 1, "b": 2}]', 'subset' => TRUE, 'expected_result' => TRUE];
+    yield 'integer matches equal float' => ['expected' => '{"a": 1}', 'actual' => '{"a": 1.0}', 'subset' => TRUE, 'expected_result' => TRUE];
+    yield 'large integers differ' => ['expected' => '{"a": 9007199254740992}', 'actual' => '{"a": 9007199254740993}', 'subset' => TRUE, 'expected_result' => FALSE];
+    yield 'float differs' => ['expected' => '{"a": 1.5}', 'actual' => '{"a": 1}', 'subset' => TRUE, 'expected_result' => FALSE];
+    yield 'number does not match numeric string' => ['expected' => '{"a": 1}', 'actual' => '{"a": "1"}', 'subset' => TRUE, 'expected_result' => FALSE];
+    yield 'true does not match 1' => ['expected' => '{"a": true}', 'actual' => '{"a": 1}', 'subset' => TRUE, 'expected_result' => FALSE];
+    yield 'null does not match false' => ['expected' => '{"a": null}', 'actual' => '{"a": false}', 'subset' => TRUE, 'expected_result' => FALSE];
+    yield 'scalar root' => ['expected' => '"text"', 'actual' => '"text"', 'subset' => TRUE, 'expected_result' => TRUE];
+    yield 'scalar root differs' => ['expected' => '"text"', 'actual' => '"other"', 'subset' => TRUE, 'expected_result' => FALSE];
+  }
+
+  /**
+   * Test asserting that a request with a header value was received.
+   *
+   * @param array<int, array<string, mixed>> $records
+   *   Requests the server reports as received.
+   * @param string $name
+   *   Header name to assert.
+   * @param string $value
+   *   Header value to assert.
+   * @param string|null $expected_message
+   *   The expected exception message, or NULL when the assertion passes.
+   */
+  #[DataProvider('dataProviderApiShouldHaveReceivedRequestToWithHeader')]
+  public function testApiShouldHaveReceivedRequestToWithHeader(array $records, string $name, string $value, ?string $expected_message): void {
+    $context = $this->createContextWithClient([$this->createRequestsResponse($records)]);
+
+    if ($expected_message !== NULL) {
+      $this->expectException(\RuntimeException::class);
+      $this->expectExceptionMessage($expected_message);
+    }
+
+    $context->apiShouldHaveReceivedRequestToWithHeader('POST', '/v1/items', $name, $value);
+
+    $this->addToAssertionCount(1);
+  }
+
+  /**
+   * Data provider for received header tests.
+   *
+   * @return \Iterator<string, array<string, mixed>>
+   *   Test cases.
+   */
+  public static function dataProviderApiShouldHaveReceivedRequestToWithHeader(): \Iterator {
+    $records = [
+      ['method' => 'POST', 'uri' => '/v1/items', 'query' => '', 'headers' => ['Host' => '127.0.0.1'], 'body' => ''],
+      ['method' => 'POST', 'uri' => '/v1/items', 'query' => '', 'headers' => ['Authorization' => 'Bearer token', 'content-type' => 'application/json'], 'body' => ''],
+      ['method' => 'GET', 'uri' => '/v1/items', 'query' => '', 'headers' => ['X-Other' => 'value'], 'body' => ''],
+    ];
+
+    yield 'header on a later request' => [
+      'records' => $records,
+      'name' => 'Authorization',
+      'value' => 'Bearer token',
+      'expected_message' => NULL,
+    ];
+    yield 'name matches case-insensitively' => [
+      'records' => $records,
+      'name' => 'Content-Type',
+      'value' => 'application/json',
+      'expected_message' => NULL,
+    ];
+    yield 'value matches exactly' => [
+      'records' => $records,
+      'name' => 'Authorization',
+      'value' => 'bearer token',
+      'expected_message' => "No POST request to \"/v1/items\" had the header \"Authorization\" with value \"bearer token\". Headers of the POST requests to \"/v1/items\":\n#1: {\"Host\":\"127.0.0.1\"}\n#2: {\"Authorization\":\"Bearer token\",\"content-type\":\"application/json\"}",
+    ];
+    yield 'header of a request with another method is ignored' => [
+      'records' => $records,
+      'name' => 'X-Other',
+      'value' => 'value',
+      'expected_message' => 'No POST request to "/v1/items" had the header "X-Other" with value "value".',
+    ];
+    yield 'no request with the method and path' => [
+      'records' => [],
+      'name' => 'Authorization',
+      'value' => 'Bearer token',
+      'expected_message' => 'No POST request to "/v1/items" was received. The API server received no requests.',
+    ];
+  }
+
+  /**
+   * Test that the received requests are normalised.
+   */
+  public function testFetchRequestsNormalizesRecords(): void {
+    $records = [
+      ['method' => 'POST', 'uri' => '/v1/items', 'query' => 'page=1', 'headers' => ['X-Number' => 42, 'X-List' => ['a']], 'body' => 'payload'],
+      ['method' => 1, 'headers' => 'invalid'],
+    ];
+    $context = $this->createContextWithClient([$this->createRequestsResponse($records)]);
+
+    $requests = self::callProtectedMethod($context, 'fetchRequests');
+
+    $expected = [
+      ['method' => 'POST', 'uri' => '/v1/items', 'query' => 'page=1', 'headers' => ['X-Number' => '42'], 'body' => 'payload'],
+      ['method' => '', 'uri' => '', 'query' => '', 'headers' => [], 'body' => ''],
+    ];
+    $this->assertSame($expected, $requests);
+  }
+
+  /**
+   * Test that a malformed list of received requests is reported.
+   *
+   * @param string $body
+   *   The body the server returns for the received requests.
+   * @param string $expected_message
+   *   The expected exception message.
+   */
+  #[DataProvider('dataProviderFetchRequestsThrowsOnMalformedRequests')]
+  public function testFetchRequestsThrowsOnMalformedRequests(string $body, string $expected_message): void {
+    $context = $this->createContextWithClient([new Response(200, [], $body)]);
+
+    $this->expectException(\RuntimeException::class);
+    $this->expectExceptionMessage($expected_message);
+
+    self::callProtectedMethod($context, 'fetchRequests');
+  }
+
+  /**
+   * Data provider for malformed received request tests.
+   *
+   * @return \Iterator<string, array<string, mixed>>
+   *   Test cases.
+   */
+  public static function dataProviderFetchRequestsThrowsOnMalformedRequests(): \Iterator {
+    yield 'not JSON' => [
+      'body' => 'not json',
+      'expected_message' => 'The API server returned malformed requests: Expected a list of requests.',
+    ];
+    yield 'object instead of list' => [
+      'body' => '{"method": "GET"}',
+      'expected_message' => 'The API server returned malformed requests: Expected a list of requests.',
+    ];
+    yield 'empty object instead of list' => [
+      'body' => '{}',
+      'expected_message' => 'The API server returned malformed requests: Expected a list of requests.',
+    ];
+    yield 'request is not an object' => [
+      'body' => '[{"method": "GET"}, "GET"]',
+      'expected_message' => 'The API server returned malformed requests: Request #2 is not an object.',
+    ];
+    yield 'request is a list' => [
+      'body' => '[[]]',
+      'expected_message' => 'The API server returned malformed requests: Request #1 is not an object.',
+    ];
+  }
+
+  /**
+   * Test that each received request step reports a failed fetch.
+   *
+   * @param string $method
+   *   Step method name.
+   * @param array<int, mixed> $arguments
+   *   Step method arguments.
+   */
+  #[DataProvider('dataProviderReceivedRequestStepsThrowOnFailure')]
+  public function testReceivedRequestStepsThrowOnFailure(string $method, array $arguments): void {
+    $context = $this->createContextWithClient([new Response(500)]);
+
+    $this->expectException(\RuntimeException::class);
+    $this->expectExceptionMessage('Failed to fetch the API requests.');
+
+    $context->{$method}(...$arguments);
+  }
+
+  /**
+   * Data provider for received request fetch failure tests.
+   *
+   * @return \Iterator<string, array<string, mixed>>
+   *   Test cases.
+   */
+  public static function dataProviderReceivedRequestStepsThrowOnFailure(): \Iterator {
+    yield 'received' => [
+      'method' => 'apiShouldHaveReceivedRequestTo',
+      'arguments' => ['GET', '/'],
+    ];
+    yield 'received with JSON' => [
+      'method' => 'apiShouldHaveReceivedRequestToWithJson',
+      'arguments' => ['GET', '/', new PyStringNode(['{}'], 1)],
+    ];
+    yield 'received with header' => [
+      'method' => 'apiShouldHaveReceivedRequestToWithHeader',
+      'arguments' => ['GET', '/', 'Accept', '*/*'],
+    ];
+    yield 'not received' => [
+      'method' => 'apiShouldNotHaveReceivedRequestTo',
+      'arguments' => ['GET', '/'],
+    ];
+  }
+
+  /**
+   * Create a response that lists received requests.
+   *
+   * @param array<int, array<string, mixed>> $records
+   *   The received requests.
+   *
+   * @return \GuzzleHttp\Psr7\Response
+   *   The response.
+   */
+  protected function createRequestsResponse(array $records): Response {
+    return new Response(200, ['Content-Type' => 'application/json'], (string) json_encode($records));
+  }
+
+  /**
    * Test that each step method is declared with its step attributes.
    *
    * @param string $method
@@ -1108,6 +1671,22 @@ final class ApiServerContextTest extends TestCase {
         [Then::class, ['(the )API server should have received :count request(s)']],
         [Then::class, ['(the )API server should have :count received request(s)']],
       ],
+    ];
+    yield 'received request to' => [
+      'method' => 'apiShouldHaveReceivedRequestTo',
+      'expected_attributes' => [[Then::class, ['(the )API server should have received a :method request to :path']]],
+    ];
+    yield 'received request to with JSON' => [
+      'method' => 'apiShouldHaveReceivedRequestToWithJson',
+      'expected_attributes' => [[Then::class, ['(the )API server should have received a :method request to :path with JSON:']]],
+    ];
+    yield 'received request to with header' => [
+      'method' => 'apiShouldHaveReceivedRequestToWithHeader',
+      'expected_attributes' => [[Then::class, ['(the )API server should have received a :method request to :path with header :name with value :value']]],
+    ];
+    yield 'not received request to' => [
+      'method' => 'apiShouldNotHaveReceivedRequestTo',
+      'expected_attributes' => [[Then::class, ['(the )API server should not have received a :method request to :path']]],
     ];
   }
 

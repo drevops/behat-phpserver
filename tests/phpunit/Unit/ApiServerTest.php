@@ -64,6 +64,61 @@ final class ApiServerTest extends TestCase {
     $this->assertSame('/', $request->uri);
     $this->assertEquals([], $request->headers);
     $this->assertSame('', $request->body);
+    $this->assertSame('', $request->query);
+  }
+
+  /**
+   * Test that a request URI is split into the path and the query.
+   *
+   * @param string $request_uri
+   *   The request URI.
+   * @param string $expected_uri
+   *   The expected path.
+   * @param string $expected_query
+   *   The expected query string.
+   */
+  #[DataProvider('dataProviderSplitRequestUri')]
+  public function testSplitRequestUri(string $request_uri, string $expected_uri, string $expected_query): void {
+    $this->assertSame([$expected_uri, $expected_query], self::callProtectedMethod(ApiServer::class, 'splitRequestUri', [$request_uri]));
+  }
+
+  /**
+   * Data provider for request URI split tests.
+   *
+   * @return \Iterator<string, array<string, mixed>>
+   *   Test cases.
+   */
+  public static function dataProviderSplitRequestUri(): \Iterator {
+    yield 'path only' => [
+      'request_uri' => '/v1/items',
+      'expected_uri' => '/v1/items',
+      'expected_query' => '',
+    ];
+    yield 'path and query' => [
+      'request_uri' => '/v1/items?page=2&sort=name',
+      'expected_uri' => '/v1/items',
+      'expected_query' => 'page=2&sort=name',
+    ];
+    yield 'empty query' => [
+      'request_uri' => '/v1/items?',
+      'expected_uri' => '/v1/items',
+      'expected_query' => '',
+    ];
+    yield 'question mark inside the query' => [
+      'request_uri' => '/search?q=what?',
+      'expected_uri' => '/search',
+      'expected_query' => 'q=what?',
+    ];
+    yield 'root with query' => [
+      'request_uri' => '/?page=1',
+      'expected_uri' => '/',
+      'expected_query' => 'page=1',
+    ];
+    yield 'root' => [
+      'request_uri' => '/',
+      'expected_uri' => '/',
+      'expected_query' => '',
+    ];
   }
 
   /**
@@ -432,7 +487,7 @@ final class ApiServerTest extends TestCase {
    */
   public function testHandleRequestServesRecordedRequests(): void {
     $server = $this->createServer(new Request('GET', '/admin/requests'));
-    self::setProtectedValue($server, 'requests', [new Request('POST', '/some/url', ['X-Custom' => 'value'], 'payload')]);
+    self::setProtectedValue($server, 'requests', [new Request('POST', '/some/url', ['X-Custom' => 'value'], 'payload', 'page=1')]);
 
     $output = $this->captureRun(static function () use ($server): void {
       $server->handleRequest();
@@ -444,6 +499,7 @@ final class ApiServerTest extends TestCase {
         'uri' => '/some/url',
         'headers' => ['X-Custom' => 'value'],
         'body' => 'payload',
+        'query' => 'page=1',
       ],
     ];
 
