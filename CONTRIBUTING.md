@@ -2,18 +2,18 @@
 
 Thank you for considering a contribution to this project. This guide covers setting up a local environment and running the linting and tests.
 
-## Setup
+## 🛠️ Setup
 
     composer install
 
-## Linting
+## 🧹 Linting
 
 `composer lint` runs PHPCS, PHPStan, Rector in dry-run mode, and gherkinlint over the feature files. `composer lint-fix` applies the fixes that Rector and PHPCBF can make automatically.
 
     composer lint
     composer lint-fix
 
-## Tests
+## 🧪 Tests
 
 There are two suites. PHPUnit covers the classes, and Behat exercises both contexts end to end by actually starting the servers.
 
@@ -41,7 +41,7 @@ Switch back to Guzzle 8 before you run `composer lint`. The tests use generic ty
 
 The Behat suite binds real ports, so it can fail on machines where those ports are already in use, or where process handling differs. If a run fails to connect, check that ports 8888 and 8889 are free.
 
-## Submit a change
+## 📬 Submit a change
 
 Follow these rules for every pull request:
 
@@ -65,7 +65,7 @@ The ruleset also blocks the merge when CodeQL or Semgrep finds a new security al
 
 To report a security issue, follow [`SECURITY.md`](SECURITY.md) instead of opening a pull request. To release a version, follow [`RELEASING.md`](RELEASING.md).
 
-## Maintenance
+## 🔧 Maintenance
 
 This project is generated from the [Scaffold](https://getscaffold.dev/) template and can pull the template's latest CI workflows, linting and test configuration at any time. See [`AGENTS.md`](AGENTS.md) for the update procedure and the manual reconciliation it needs.
 
