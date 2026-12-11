@@ -6,7 +6,7 @@ Follow this guide to release a new version of this package. It's for maintainers
 
 A release publishes a version tag and its release notes. It attaches no assets. Composer installs the package straight from the tag through [Packagist](https://packagist.org/packages/drevops/behat-phpserver).
 
-A version tag is 3 numbers with no `v`, such as `1.2.3`, on a commit on `main`. The `tags` ruleset lets only the maintain and admin roles create a tag. Releases are immutable, so a published release can't change.
+A version tag is 3 numbers with no `v`, such as `1.2.3`, on a commit on `main`. The `tags` ruleset lets only the maintain and admin roles create a tag. Releases are immutable, so a published release's tag can't move or be deleted. Its title and notes stay editable.
 
 The `Draft release notes` workflow keeps a draft release up to date, with notes for every pull request merged into `main`.
 
