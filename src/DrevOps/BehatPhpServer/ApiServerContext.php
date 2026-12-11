@@ -445,11 +445,6 @@ class ApiServerContext extends PhpServerContext {
   /**
    * Assert that the API server received a request with a method and path.
    *
-   * @param string $method
-   *   The expected request method, matched case-insensitively.
-   * @param string $path
-   *   The expected path. A query string in it must match the received one.
-   *
    * @code
    * Then the API server should have received a "POST" request to "/v1/items"
    * @endcode
@@ -457,6 +452,11 @@ class ApiServerContext extends PhpServerContext {
    * @code
    * Then the API server should have received a "GET" request to "/v1/items?page=2"
    * @endcode
+   *
+   * @param string $method
+   *   The expected request method, matched case-insensitively.
+   * @param string $path
+   *   The expected path. A query string in it must match the received one.
    */
   #[Then('(the )API server should have received a :method request to :path')]
   public function apiShouldHaveReceivedRequestTo(string $method, string $path): void {
@@ -515,6 +515,10 @@ class ApiServerContext extends PhpServerContext {
   /**
    * Assert that the API server received a request with a header value.
    *
+   * @code
+   * Then the API server should have received a "POST" request to "/v1/items" with header "Content-Type" with value "application/json"
+   * @endcode
+   *
    * @param string $method
    *   The expected request method, matched case-insensitively.
    * @param string $path
@@ -523,10 +527,6 @@ class ApiServerContext extends PhpServerContext {
    *   The header name, matched case-insensitively.
    * @param string $value
    *   The exact header value.
-   *
-   * @code
-   * Then the API server should have received a "POST" request to "/v1/items" with header "Content-Type" with value "application/json"
-   * @endcode
    */
   #[Then('(the )API server should have received a :method request to :path with header :name with value :value')]
   public function apiShouldHaveReceivedRequestToWithHeader(string $method, string $path, string $name, string $value): void {
@@ -550,14 +550,14 @@ class ApiServerContext extends PhpServerContext {
   /**
    * Assert that the API server received no request with a method and path.
    *
+   * @code
+   * Then the API server should not have received a "DELETE" request to "/v1/items/1"
+   * @endcode
+   *
    * @param string $method
    *   The request method, matched case-insensitively.
    * @param string $path
    *   The path. A query string in it must match the received one.
-   *
-   * @code
-   * Then the API server should not have received a "DELETE" request to "/v1/items/1"
-   * @endcode
    */
   #[Then('(the )API server should not have received a :method request to :path')]
   public function apiShouldNotHaveReceivedRequestTo(string $method, string $path): void {
