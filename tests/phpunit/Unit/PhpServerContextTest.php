@@ -17,7 +17,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 #[CoversClass(PhpServerContext::class)]
-class PhpServerContextTest extends TestCase {
+final class PhpServerContextTest extends TestCase {
 
   use BehatDefinitionTrait;
   use ReflectionTrait;
@@ -62,50 +62,48 @@ class PhpServerContextTest extends TestCase {
         ->willReturn($can_connect);
     }
 
-    $result = static::callProtectedMethod($context, 'isRunning', [$timeout, $retry_delay]);
+    $result = self::callProtectedMethod($context, 'isRunning', [$timeout, $retry_delay]);
     $this->assertEquals($expected_result, $result);
   }
 
   /**
    * Data provider for isRunning tests.
    *
-   * @return array<string, array<string, mixed>>
+   * @return \Iterator<string, array<string, mixed>>
    *   Test cases.
    */
-  public static function dataProviderIsRunning(): array {
-    return [
-      'process exists and can connect' => [
-        'pid' => 12345,
-        'process_exists' => TRUE,
-        'can_connect' => TRUE,
-        'timeout' => 1,
-        'retry_delay' => 10000,
-        'expected_result' => TRUE,
-      ],
-      'process exists but cannot connect' => [
-        'pid' => 12345,
-        'process_exists' => TRUE,
-        'can_connect' => FALSE,
-        'timeout' => 1,
-        'retry_delay' => 10000,
-        'expected_result' => FALSE,
-      ],
-      'process does not exist' => [
-        'pid' => 12345,
-        'process_exists' => FALSE,
-        'can_connect' => FALSE,
-        'timeout' => 1,
-        'retry_delay' => 10000,
-        'expected_result' => FALSE,
-      ],
-      'no pid but can connect' => [
-        'pid' => 0,
-        'process_exists' => FALSE,
-        'can_connect' => TRUE,
-        'timeout' => 1,
-        'retry_delay' => 10000,
-        'expected_result' => TRUE,
-      ],
+  public static function dataProviderIsRunning(): \Iterator {
+    yield 'process exists and can connect' => [
+      'pid' => 12345,
+      'process_exists' => TRUE,
+      'can_connect' => TRUE,
+      'timeout' => 1,
+      'retry_delay' => 10000,
+      'expected_result' => TRUE,
+    ];
+    yield 'process exists but cannot connect' => [
+      'pid' => 12345,
+      'process_exists' => TRUE,
+      'can_connect' => FALSE,
+      'timeout' => 1,
+      'retry_delay' => 10000,
+      'expected_result' => FALSE,
+    ];
+    yield 'process does not exist' => [
+      'pid' => 12345,
+      'process_exists' => FALSE,
+      'can_connect' => FALSE,
+      'timeout' => 1,
+      'retry_delay' => 10000,
+      'expected_result' => FALSE,
+    ];
+    yield 'no pid but can connect' => [
+      'pid' => 0,
+      'process_exists' => FALSE,
+      'can_connect' => TRUE,
+      'timeout' => 1,
+      'retry_delay' => 10000,
+      'expected_result' => TRUE,
     ];
   }
 
@@ -160,7 +158,7 @@ class PhpServerContextTest extends TestCase {
       ->willReturn($stop_result);
 
     $context->method('executeCommand')
-      ->willReturnCallback(function ($command, &$output, &$code) use ($pid, $command_success): bool {
+      ->willReturnCallback(function (string $command, array &$output, int &$code) use ($pid, $command_success): bool {
         if ($command_success) {
           // Pid 0 covers the "command execution returned empty output" case.
           $output = $pid === 0 ? [] : [$pid];
@@ -190,65 +188,63 @@ class PhpServerContextTest extends TestCase {
   /**
    * Data provider for start tests.
    *
-   * @return array<string, array<string, mixed>>
+   * @return \Iterator<string, array<string, mixed>>
    *   Test cases.
    */
-  public static function dataProviderStart(): array {
-    return [
-      'successful start' => [
-        'pid' => 12345,
-        'stop_result' => TRUE,
-        'command_success' => TRUE,
-        'is_running' => TRUE,
-        'expect_exception' => FALSE,
-        'exception_message' => NULL,
-        'expected_pid' => 12345,
-      ],
-      'successful start with different pid' => [
-        'pid' => 98765,
-        'stop_result' => TRUE,
-        'command_success' => TRUE,
-        'is_running' => TRUE,
-        'expect_exception' => FALSE,
-        'exception_message' => NULL,
-        'expected_pid' => 98765,
-      ],
-      'failed to stop existing server' => [
-        'pid' => 0,
-        'stop_result' => FALSE,
-        'command_success' => FALSE,
-        'is_running' => FALSE,
-        'expect_exception' => TRUE,
-        'exception_message' => 'Unable to stop existing server on port 8888',
-        'expected_pid' => 0,
-      ],
-      'command execution failed' => [
-        'pid' => 0,
-        'stop_result' => TRUE,
-        'command_success' => FALSE,
-        'is_running' => FALSE,
-        'expect_exception' => TRUE,
-        'exception_message' => 'Unable to start PHP server: Command failed with code 1',
-        'expected_pid' => 0,
-      ],
-      'command execution returned empty output' => [
-        'pid' => 0,
-        'stop_result' => TRUE,
-        'command_success' => TRUE,
-        'is_running' => FALSE,
-        'expect_exception' => TRUE,
-        'exception_message' => 'Unable to start PHP server: Command failed with code 0',
-        'expected_pid' => 0,
-      ],
-      'server started but not running' => [
-        'pid' => 12345,
-        'stop_result' => TRUE,
-        'command_success' => TRUE,
-        'is_running' => FALSE,
-        'expect_exception' => TRUE,
-        'exception_message' => 'PHP server failed to start or accept connections within 2 seconds',
-        'expected_pid' => 12345,
-      ],
+  public static function dataProviderStart(): \Iterator {
+    yield 'successful start' => [
+      'pid' => 12345,
+      'stop_result' => TRUE,
+      'command_success' => TRUE,
+      'is_running' => TRUE,
+      'expect_exception' => FALSE,
+      'exception_message' => NULL,
+      'expected_pid' => 12345,
+    ];
+    yield 'successful start with different pid' => [
+      'pid' => 98765,
+      'stop_result' => TRUE,
+      'command_success' => TRUE,
+      'is_running' => TRUE,
+      'expect_exception' => FALSE,
+      'exception_message' => NULL,
+      'expected_pid' => 98765,
+    ];
+    yield 'failed to stop existing server' => [
+      'pid' => 0,
+      'stop_result' => FALSE,
+      'command_success' => FALSE,
+      'is_running' => FALSE,
+      'expect_exception' => TRUE,
+      'exception_message' => 'Unable to stop existing server on port 8888',
+      'expected_pid' => 0,
+    ];
+    yield 'command execution failed' => [
+      'pid' => 0,
+      'stop_result' => TRUE,
+      'command_success' => FALSE,
+      'is_running' => FALSE,
+      'expect_exception' => TRUE,
+      'exception_message' => 'Unable to start PHP server: Command failed with code 1',
+      'expected_pid' => 0,
+    ];
+    yield 'command execution returned empty output' => [
+      'pid' => 0,
+      'stop_result' => TRUE,
+      'command_success' => TRUE,
+      'is_running' => FALSE,
+      'expect_exception' => TRUE,
+      'exception_message' => 'Unable to start PHP server: Command failed with code 0',
+      'expected_pid' => 0,
+    ];
+    yield 'server started but not running' => [
+      'pid' => 12345,
+      'stop_result' => TRUE,
+      'command_success' => TRUE,
+      'is_running' => FALSE,
+      'expect_exception' => TRUE,
+      'exception_message' => 'PHP server failed to start or accept connections within 2 seconds',
+      'expected_pid' => 12345,
     ];
   }
 
@@ -288,23 +284,21 @@ class PhpServerContextTest extends TestCase {
   /**
    * Data provider for testStartQuotesCommandArguments().
    *
-   * @return array<string, array<string, string>>
+   * @return \Iterator<string, array<string, string>>
    *   Test cases.
    */
-  public static function dataProviderStartQuotesCommandArguments(): array {
-    return [
-      'plain webroot' => [
-        'webroot' => '/srv/webroot',
-        'expected_arguments' => "'127.0.0.1:8888' -t '/srv/webroot'",
-      ],
-      'webroot with a space' => [
-        'webroot' => '/srv/my webroot',
-        'expected_arguments' => "'127.0.0.1:8888' -t '/srv/my webroot'",
-      ],
-      'webroot with a quote' => [
-        'webroot' => "/srv/it's here",
-        'expected_arguments' => "'127.0.0.1:8888' -t '/srv/it'\\''s here'",
-      ],
+  public static function dataProviderStartQuotesCommandArguments(): \Iterator {
+    yield 'plain webroot' => [
+      'webroot' => '/srv/webroot',
+      'expected_arguments' => "'127.0.0.1:8888' -t '/srv/webroot'",
+    ];
+    yield 'webroot with a space' => [
+      'webroot' => '/srv/my webroot',
+      'expected_arguments' => "'127.0.0.1:8888' -t '/srv/my webroot'",
+    ];
+    yield 'webroot with a quote' => [
+      'webroot' => "/srv/it's here",
+      'expected_arguments' => "'127.0.0.1:8888' -t '/srv/it'\\''s here'",
     ];
   }
 
@@ -367,71 +361,69 @@ class PhpServerContextTest extends TestCase {
   /**
    * Data provider for stop tests.
    *
-   * @return array<string, array<string, mixed>>
+   * @return \Iterator<string, array<string, mixed>>
    *   Test cases.
    */
-  public static function dataProviderStop(): array {
-    return [
-      'process exists and termination succeeds' => [
-        'pid' => 12345,
-        'process_exists' => TRUE,
-        'termination_result' => TRUE,
-        'port_in_use' => FALSE,
-        'free_port_result' => TRUE,
-        'port_in_use_after' => FALSE,
-        'expected_result' => TRUE,
-        'expected_pid' => 0,
-      ],
-      'process exists but termination fails' => [
-        'pid' => 12345,
-        'process_exists' => TRUE,
-        'termination_result' => FALSE,
-        'port_in_use' => TRUE,
-        'free_port_result' => TRUE,
-        'port_in_use_after' => FALSE,
-        'expected_result' => TRUE,
-        'expected_pid' => 0,
-      ],
-      'no process but port is in use and freeing succeeds' => [
-        'pid' => 0,
-        'process_exists' => FALSE,
-        'termination_result' => FALSE,
-        'port_in_use' => TRUE,
-        'free_port_result' => TRUE,
-        'port_in_use_after' => FALSE,
-        'expected_result' => TRUE,
-        'expected_pid' => 0,
-      ],
-      'no process but port is in use and freeing fails' => [
-        'pid' => 0,
-        'process_exists' => FALSE,
-        'termination_result' => FALSE,
-        'port_in_use' => TRUE,
-        'free_port_result' => FALSE,
-        'port_in_use_after' => TRUE,
-        'expected_result' => FALSE,
-        'expected_pid' => 0,
-      ],
-      'port successfully freed but is still in use' => [
-        'pid' => 0,
-        'process_exists' => FALSE,
-        'termination_result' => FALSE,
-        'port_in_use' => TRUE,
-        'free_port_result' => TRUE,
-        'port_in_use_after' => TRUE,
-        'expected_result' => FALSE,
-        'expected_pid' => 0,
-      ],
-      'no process and port is not in use' => [
-        'pid' => 0,
-        'process_exists' => FALSE,
-        'termination_result' => FALSE,
-        'port_in_use' => FALSE,
-        'free_port_result' => FALSE,
-        'port_in_use_after' => FALSE,
-        'expected_result' => TRUE,
-        'expected_pid' => 0,
-      ],
+  public static function dataProviderStop(): \Iterator {
+    yield 'process exists and termination succeeds' => [
+      'pid' => 12345,
+      'process_exists' => TRUE,
+      'termination_result' => TRUE,
+      'port_in_use' => FALSE,
+      'free_port_result' => TRUE,
+      'port_in_use_after' => FALSE,
+      'expected_result' => TRUE,
+      'expected_pid' => 0,
+    ];
+    yield 'process exists but termination fails' => [
+      'pid' => 12345,
+      'process_exists' => TRUE,
+      'termination_result' => FALSE,
+      'port_in_use' => TRUE,
+      'free_port_result' => TRUE,
+      'port_in_use_after' => FALSE,
+      'expected_result' => TRUE,
+      'expected_pid' => 0,
+    ];
+    yield 'no process but port is in use and freeing succeeds' => [
+      'pid' => 0,
+      'process_exists' => FALSE,
+      'termination_result' => FALSE,
+      'port_in_use' => TRUE,
+      'free_port_result' => TRUE,
+      'port_in_use_after' => FALSE,
+      'expected_result' => TRUE,
+      'expected_pid' => 0,
+    ];
+    yield 'no process but port is in use and freeing fails' => [
+      'pid' => 0,
+      'process_exists' => FALSE,
+      'termination_result' => FALSE,
+      'port_in_use' => TRUE,
+      'free_port_result' => FALSE,
+      'port_in_use_after' => TRUE,
+      'expected_result' => FALSE,
+      'expected_pid' => 0,
+    ];
+    yield 'port successfully freed but is still in use' => [
+      'pid' => 0,
+      'process_exists' => FALSE,
+      'termination_result' => FALSE,
+      'port_in_use' => TRUE,
+      'free_port_result' => TRUE,
+      'port_in_use_after' => TRUE,
+      'expected_result' => FALSE,
+      'expected_pid' => 0,
+    ];
+    yield 'no process and port is not in use' => [
+      'pid' => 0,
+      'process_exists' => FALSE,
+      'termination_result' => FALSE,
+      'port_in_use' => FALSE,
+      'free_port_result' => FALSE,
+      'port_in_use_after' => FALSE,
+      'expected_result' => TRUE,
+      'expected_pid' => 0,
     ];
   }
 
@@ -532,41 +524,39 @@ class PhpServerContextTest extends TestCase {
       $this->expectExceptionMessage('Unable to determine PHP server process for port 8888.');
     }
 
-    $this->assertSame($expected_pid, static::callProtectedMethod($context, 'getPid', [8888]));
+    $this->assertSame($expected_pid, self::callProtectedMethod($context, 'getPid', [8888]));
   }
 
   /**
    * Data provider for getPid tests.
    *
-   * @return array<string, array<string, mixed>>
+   * @return \Iterator<string, array<string, mixed>>
    *   Test cases.
    */
-  public static function dataProviderGetPid(): array {
-    return [
-      'existing pid is used' => [
-        'has_pid' => TRUE,
-        'lsof_pid' => 0,
-        'netstat_pid' => 0,
-        'expected_pid' => 12345,
-      ],
-      'no existing pid, lsof succeeds' => [
-        'has_pid' => FALSE,
-        'lsof_pid' => 12345,
-        'netstat_pid' => 0,
-        'expected_pid' => 12345,
-      ],
-      'no existing pid, lsof fails, netstat succeeds' => [
-        'has_pid' => FALSE,
-        'lsof_pid' => 0,
-        'netstat_pid' => 12345,
-        'expected_pid' => 12345,
-      ],
-      'no existing pid, both utilities fail' => [
-        'has_pid' => FALSE,
-        'lsof_pid' => 0,
-        'netstat_pid' => 0,
-        'expected_pid' => NULL,
-      ],
+  public static function dataProviderGetPid(): \Iterator {
+    yield 'existing pid is used' => [
+      'has_pid' => TRUE,
+      'lsof_pid' => 0,
+      'netstat_pid' => 0,
+      'expected_pid' => 12345,
+    ];
+    yield 'no existing pid, lsof succeeds' => [
+      'has_pid' => FALSE,
+      'lsof_pid' => 12345,
+      'netstat_pid' => 0,
+      'expected_pid' => 12345,
+    ];
+    yield 'no existing pid, lsof fails, netstat succeeds' => [
+      'has_pid' => FALSE,
+      'lsof_pid' => 0,
+      'netstat_pid' => 12345,
+      'expected_pid' => 12345,
+    ];
+    yield 'no existing pid, both utilities fail' => [
+      'has_pid' => FALSE,
+      'lsof_pid' => 0,
+      'netstat_pid' => 0,
+      'expected_pid' => NULL,
     ];
   }
 
@@ -647,48 +637,46 @@ class PhpServerContextTest extends TestCase {
 
     };
 
-    $result = static::callProtectedMethod($context, 'getPidLsof', [8888]);
+    $result = self::callProtectedMethod($context, 'getPidLsof', [8888]);
     $this->assertEquals($expected_pid, $result);
   }
 
   /**
    * Data provider for getPidLsof tests.
    *
-   * @return array<string, array<string, mixed>>
+   * @return \Iterator<string, array<string, mixed>>
    *   Test cases.
    */
-  public static function dataProviderGetPidLsof(): array {
-    return [
-      'lsof not installed' => [
-        'lsof_exists' => FALSE,
-        'output' => [],
-        'expected_pid' => 0,
-      ],
-      'lsof installed but no output' => [
-        'lsof_exists' => TRUE,
-        'output' => [],
-        'expected_pid' => 0,
-      ],
-      'lsof shows PHP process in LISTEN state' => [
-        'lsof_exists' => TRUE,
-        'output' => ['php    12345 user  TCP 127.0.0.1:8888 (LISTEN)'],
-        'expected_pid' => 12345,
-      ],
-      'lsof shows PHP process in ESTABLISHED state' => [
-        'lsof_exists' => TRUE,
-        'output' => ['php    12345 user  TCP 127.0.0.1:8888 (ESTABLISHED)'],
-        'expected_pid' => 0,
-      ],
-      'lsof output with multiple spaces' => [
-        'lsof_exists' => TRUE,
-        'output' => ['php      98765    user    TCP    127.0.0.1:8888    (LISTEN)'],
-        'expected_pid' => 98765,
-      ],
-      'lsof output with non-PHP process' => [
-        'lsof_exists' => TRUE,
-        'output' => ['nginx    12345 user  TCP 127.0.0.1:8888 (LISTEN)'],
-        'expected_pid' => 0,
-      ],
+  public static function dataProviderGetPidLsof(): \Iterator {
+    yield 'lsof not installed' => [
+      'lsof_exists' => FALSE,
+      'output' => [],
+      'expected_pid' => 0,
+    ];
+    yield 'lsof installed but no output' => [
+      'lsof_exists' => TRUE,
+      'output' => [],
+      'expected_pid' => 0,
+    ];
+    yield 'lsof shows PHP process in LISTEN state' => [
+      'lsof_exists' => TRUE,
+      'output' => ['php    12345 user  TCP 127.0.0.1:8888 (LISTEN)'],
+      'expected_pid' => 12345,
+    ];
+    yield 'lsof shows PHP process in ESTABLISHED state' => [
+      'lsof_exists' => TRUE,
+      'output' => ['php    12345 user  TCP 127.0.0.1:8888 (ESTABLISHED)'],
+      'expected_pid' => 0,
+    ];
+    yield 'lsof output with multiple spaces' => [
+      'lsof_exists' => TRUE,
+      'output' => ['php      98765    user    TCP    127.0.0.1:8888    (LISTEN)'],
+      'expected_pid' => 98765,
+    ];
+    yield 'lsof output with non-PHP process' => [
+      'lsof_exists' => TRUE,
+      'output' => ['nginx    12345 user  TCP 127.0.0.1:8888 (LISTEN)'],
+      'expected_pid' => 0,
     ];
   }
 
@@ -769,48 +757,46 @@ class PhpServerContextTest extends TestCase {
 
     };
 
-    $result = static::callProtectedMethod($context, 'getPidNetstat', [8888]);
+    $result = self::callProtectedMethod($context, 'getPidNetstat', [8888]);
     $this->assertEquals($expected_pid, $result);
   }
 
   /**
    * Data provider for getPidNetstat tests.
    *
-   * @return array<string, array<string, mixed>>
+   * @return \Iterator<string, array<string, mixed>>
    *   Test cases.
    */
-  public static function dataProviderGetPidNetstat(): array {
-    return [
-      'netstat not installed' => [
-        'netstat_exists' => FALSE,
-        'output' => [],
-        'expected_pid' => 0,
-      ],
-      'netstat installed but no output' => [
-        'netstat_exists' => TRUE,
-        'output' => [],
-        'expected_pid' => 0,
-      ],
-      'netstat shows PHP process in LISTEN state' => [
-        'netstat_exists' => TRUE,
-        'output' => ['tcp        0      0 127.0.0.1:8888          0.0.0.0:*               LISTEN      109        98765      12345/php'],
-        'expected_pid' => 12345,
-      ],
-      'netstat shows PHP process in ESTABLISHED state' => [
-        'netstat_exists' => TRUE,
-        'output' => ['tcp        0      0 127.0.0.1:8888          0.0.0.0:*               ESTABLISHED      109        98765      12345/php'],
-        'expected_pid' => 0,
-      ],
-      'netstat output with different format' => [
-        'netstat_exists' => TRUE,
-        'output' => ['tcp        0      0 127.0.0.1:8888          0.0.0.0:*               LISTEN      109        98765      9876/php'],
-        'expected_pid' => 9876,
-      ],
-      'netstat output with non-PHP process' => [
-        'netstat_exists' => TRUE,
-        'output' => ['tcp        0      0 127.0.0.1:8888          0.0.0.0:*               LISTEN      109        98765      12345/nginx'],
-        'expected_pid' => 0,
-      ],
+  public static function dataProviderGetPidNetstat(): \Iterator {
+    yield 'netstat not installed' => [
+      'netstat_exists' => FALSE,
+      'output' => [],
+      'expected_pid' => 0,
+    ];
+    yield 'netstat installed but no output' => [
+      'netstat_exists' => TRUE,
+      'output' => [],
+      'expected_pid' => 0,
+    ];
+    yield 'netstat shows PHP process in LISTEN state' => [
+      'netstat_exists' => TRUE,
+      'output' => ['tcp        0      0 127.0.0.1:8888          0.0.0.0:*               LISTEN      109        98765      12345/php'],
+      'expected_pid' => 12345,
+    ];
+    yield 'netstat shows PHP process in ESTABLISHED state' => [
+      'netstat_exists' => TRUE,
+      'output' => ['tcp        0      0 127.0.0.1:8888          0.0.0.0:*               ESTABLISHED      109        98765      12345/php'],
+      'expected_pid' => 0,
+    ];
+    yield 'netstat output with different format' => [
+      'netstat_exists' => TRUE,
+      'output' => ['tcp        0      0 127.0.0.1:8888          0.0.0.0:*               LISTEN      109        98765      9876/php'],
+      'expected_pid' => 9876,
+    ];
+    yield 'netstat output with non-PHP process' => [
+      'netstat_exists' => TRUE,
+      'output' => ['tcp        0      0 127.0.0.1:8888          0.0.0.0:*               LISTEN      109        98765      12345/nginx'],
+      'expected_pid' => 0,
     ];
   }
 
@@ -839,7 +825,7 @@ class PhpServerContextTest extends TestCase {
         return TRUE;
       });
 
-    $processes = static::callProtectedMethod($context, 'listPortProcesses', ['lsof', "lsof -i -P -n 2>/dev/null | grep 'php' | grep ':80' | grep 'LISTEN'", 80]);
+    $processes = self::callProtectedMethod($context, 'listPortProcesses', ['lsof', "lsof -i -P -n 2>/dev/null | grep 'php' | grep ':80' | grep 'LISTEN'", 80]);
 
     $this->assertSame($expected_processes, $processes);
   }
@@ -847,50 +833,48 @@ class PhpServerContextTest extends TestCase {
   /**
    * Data provider for testListPortProcesses().
    *
-   * @return array<string, array<string, mixed>>
+   * @return \Iterator<string, array<string, mixed>>
    *   Test cases.
    */
-  public static function dataProviderListPortProcesses(): array {
-    return [
-      'no output' => [
-        'output' => [],
-        'expected_processes' => [],
+  public static function dataProviderListPortProcesses(): \Iterator {
+    yield 'no output' => [
+      'output' => [],
+      'expected_processes' => [],
+    ];
+    yield 'listening on the port' => [
+      'output' => ['php 12345 user 5u IPv4 0t0 TCP 127.0.0.1:80 (LISTEN)'],
+      'expected_processes' => [['php', '12345', 'user', '5u', 'IPv4', '0t0', 'TCP', '127.0.0.1:80', '(LISTEN)']],
+    ];
+    yield 'listening on a longer port' => [
+      'output' => ['php 12345 user 5u IPv4 0t0 TCP 127.0.0.1:8080 (LISTEN)'],
+      'expected_processes' => [],
+    ];
+    yield 'listening on a longer port and on the port' => [
+      'output' => [
+        'php 11111 user 5u IPv4 0t0 TCP 127.0.0.1:8080 (LISTEN)',
+        'php 12345 user 5u IPv4 0t0 TCP *:80 (LISTEN)',
       ],
-      'listening on the port' => [
-        'output' => ['php 12345 user 5u IPv4 0t0 TCP 127.0.0.1:80 (LISTEN)'],
-        'expected_processes' => [['php', '12345', 'user', '5u', 'IPv4', '0t0', 'TCP', '127.0.0.1:80', '(LISTEN)']],
-      ],
-      'listening on a longer port' => [
-        'output' => ['php 12345 user 5u IPv4 0t0 TCP 127.0.0.1:8080 (LISTEN)'],
-        'expected_processes' => [],
-      ],
-      'listening on a longer port and on the port' => [
-        'output' => [
-          'php 11111 user 5u IPv4 0t0 TCP 127.0.0.1:8080 (LISTEN)',
-          'php 12345 user 5u IPv4 0t0 TCP *:80 (LISTEN)',
-        ],
-        'expected_processes' => [['php', '12345', 'user', '5u', 'IPv4', '0t0', 'TCP', '*:80', '(LISTEN)']],
-      ],
-      'connection accepted on the port' => [
-        'output' => ['php 12345 user 5u IPv4 0t0 TCP 127.0.0.1:80->127.0.0.1:52345 (ESTABLISHED)'],
-        'expected_processes' => [],
-      ],
-      'client connected to the port' => [
-        'output' => ['php 12345 user 5u IPv4 0t0 TCP 127.0.0.1:52345->127.0.0.1:80 (ESTABLISHED)'],
-        'expected_processes' => [],
-      ],
-      'netstat listening on the port' => [
-        'output' => ['tcp        0      0 0.0.0.0:80          0.0.0.0:*               LISTEN      12345/php'],
-        'expected_processes' => [['tcp', '0', '0', '0.0.0.0:80', '0.0.0.0:*', 'LISTEN', '12345/php']],
-      ],
-      'netstat listening on a longer port' => [
-        'output' => ['tcp        0      0 0.0.0.0:8000          0.0.0.0:*               LISTEN      12345/php'],
-        'expected_processes' => [],
-      ],
-      'netstat client connected to the port' => [
-        'output' => ['tcp        0      0 127.0.0.1:52345          127.0.0.1:80            ESTABLISHED 12345/php'],
-        'expected_processes' => [],
-      ],
+      'expected_processes' => [['php', '12345', 'user', '5u', 'IPv4', '0t0', 'TCP', '*:80', '(LISTEN)']],
+    ];
+    yield 'connection accepted on the port' => [
+      'output' => ['php 12345 user 5u IPv4 0t0 TCP 127.0.0.1:80->127.0.0.1:52345 (ESTABLISHED)'],
+      'expected_processes' => [],
+    ];
+    yield 'client connected to the port' => [
+      'output' => ['php 12345 user 5u IPv4 0t0 TCP 127.0.0.1:52345->127.0.0.1:80 (ESTABLISHED)'],
+      'expected_processes' => [],
+    ];
+    yield 'netstat listening on the port' => [
+      'output' => ['tcp        0      0 0.0.0.0:80          0.0.0.0:*               LISTEN      12345/php'],
+      'expected_processes' => [['tcp', '0', '0', '0.0.0.0:80', '0.0.0.0:*', 'LISTEN', '12345/php']],
+    ];
+    yield 'netstat listening on a longer port' => [
+      'output' => ['tcp        0      0 0.0.0.0:8000          0.0.0.0:*               LISTEN      12345/php'],
+      'expected_processes' => [],
+    ];
+    yield 'netstat client connected to the port' => [
+      'output' => ['tcp        0      0 127.0.0.1:52345          127.0.0.1:80            ESTABLISHED 12345/php'],
+      'expected_processes' => [],
     ];
   }
 
@@ -925,36 +909,34 @@ class PhpServerContextTest extends TestCase {
   /**
    * Data provider for processExists tests.
    *
-   * @return array<string, array<string, mixed>>
+   * @return \Iterator<string, array<string, mixed>>
    *   Test cases.
    */
-  public static function dataProviderProcessExists(): array {
-    return [
-      'valid process' => [
-        'pid' => 12345,
-        'output' => [
-          '  PID TTY      STAT   TIME COMMAND',
-          '12345 ?        Ss     0:00 php',
-        ],
-        'expected_result' => TRUE,
+  public static function dataProviderProcessExists(): \Iterator {
+    yield 'valid process' => [
+      'pid' => 12345,
+      'output' => [
+        '  PID TTY      STAT   TIME COMMAND',
+        '12345 ?        Ss     0:00 php',
       ],
-      'invalid process' => [
-        'pid' => 12345,
-        'output' => [
-          '  PID TTY      STAT   TIME COMMAND',
-        ],
-        'expected_result' => FALSE,
+      'expected_result' => TRUE,
+    ];
+    yield 'invalid process' => [
+      'pid' => 12345,
+      'output' => [
+        '  PID TTY      STAT   TIME COMMAND',
       ],
-      'invalid pid' => [
-        'pid' => -1,
-        'output' => [],
-        'expected_result' => FALSE,
-      ],
-      'zero pid' => [
-        'pid' => 0,
-        'output' => [],
-        'expected_result' => FALSE,
-      ],
+      'expected_result' => FALSE,
+    ];
+    yield 'invalid pid' => [
+      'pid' => -1,
+      'output' => [],
+      'expected_result' => FALSE,
+    ];
+    yield 'zero pid' => [
+      'pid' => 0,
+      'output' => [],
+      'expected_result' => FALSE,
     ];
   }
 
@@ -1009,47 +991,45 @@ class PhpServerContextTest extends TestCase {
   /**
    * Data provider for terminateProcess tests.
    *
-   * @return array<string, array<string, mixed>>
+   * @return \Iterator<string, array<string, mixed>>
    *   Test cases.
    */
-  public static function dataProviderTerminateProcess(): array {
-    return [
-      'process does not exist' => [
-        'pid' => 12345,
-        'process_exists' => FALSE,
-        'kill_return_code' => 0,
-        'process_exists_after' => FALSE,
-        'expected_result' => TRUE,
-      ],
-      'process terminated successfully with graceful termination' => [
-        'pid' => 12345,
-        'process_exists' => TRUE,
-        'kill_return_code' => 0,
-        'process_exists_after' => FALSE,
-        'expected_result' => TRUE,
-      ],
-      'process termination failed completely' => [
-        'pid' => 12345,
-        'process_exists' => TRUE,
-        'kill_return_code' => 1,
-        'process_exists_after' => TRUE,
-        'expected_result' => FALSE,
-      ],
-      'graceful termination fails but forceful succeeds' => [
-        'pid' => 12345,
-        'process_exists' => TRUE,
+  public static function dataProviderTerminateProcess(): \Iterator {
+    yield 'process does not exist' => [
+      'pid' => 12345,
+      'process_exists' => FALSE,
+      'kill_return_code' => 0,
+      'process_exists_after' => FALSE,
+      'expected_result' => TRUE,
+    ];
+    yield 'process terminated successfully with graceful termination' => [
+      'pid' => 12345,
+      'process_exists' => TRUE,
+      'kill_return_code' => 0,
+      'process_exists_after' => FALSE,
+      'expected_result' => TRUE,
+    ];
+    yield 'process termination failed completely' => [
+      'pid' => 12345,
+      'process_exists' => TRUE,
+      'kill_return_code' => 1,
+      'process_exists_after' => TRUE,
+      'expected_result' => FALSE,
+    ];
+    yield 'graceful termination fails but forceful succeeds' => [
+      'pid' => 12345,
+      'process_exists' => TRUE,
         // First SIGTERM fails (1), then SIGKILL succeeds (0).
-        'kill_return_code' => [1, 0],
-        'process_exists_after' => FALSE,
-        'expected_result' => TRUE,
-      ],
-      'kill successful but process still exists' => [
-        'pid' => 12345,
-        'process_exists' => TRUE,
-        'kill_return_code' => 0,
-        'process_exists_after' => TRUE,
-        'expected_result' => FALSE,
-      ],
+      'kill_return_code' => [1, 0],
+      'process_exists_after' => FALSE,
+      'expected_result' => TRUE,
+    ];
+    yield 'kill successful but process still exists' => [
+      'pid' => 12345,
+      'process_exists' => TRUE,
+      'kill_return_code' => 0,
+      'process_exists_after' => TRUE,
+      'expected_result' => FALSE,
     ];
   }
 
@@ -1092,19 +1072,19 @@ class PhpServerContextTest extends TestCase {
   }
 
   public function testConstructorAppliesDefaults(): void {
-    $context = new PhpServerContext(static::getFixturesPath());
+    $context = new PhpServerContext(self::getFixturesPath());
 
-    $this->assertEquals('http://127.0.0.1:8888', $context->getServerUrl());
-    $this->assertEquals(PhpServerContext::DEFAULT_CONNECTION_TIMEOUT, static::getProtectedValue($context, 'connectionTimeout'));
-    $this->assertEquals(PhpServerContext::DEFAULT_RETRY_DELAY, static::getProtectedValue($context, 'retryDelay'));
+    $this->assertSame('http://127.0.0.1:8888', $context->getServerUrl());
+    $this->assertEquals(PhpServerContext::DEFAULT_CONNECTION_TIMEOUT, self::getProtectedValue($context, 'connectionTimeout'));
+    $this->assertEquals(PhpServerContext::DEFAULT_RETRY_DELAY, self::getProtectedValue($context, 'retryDelay'));
   }
 
   public function testConstructorAcceptsExplicitTimeouts(): void {
-    $context = new PhpServerContext(static::getFixturesPath(), '127.0.0.1', 9999, 'https', FALSE, 7, 500);
+    $context = new PhpServerContext(self::getFixturesPath(), '127.0.0.1', 9999, 'https', FALSE, 7, 500);
 
-    $this->assertEquals('https://127.0.0.1:9999', $context->getServerUrl());
-    $this->assertEquals(7, static::getProtectedValue($context, 'connectionTimeout'));
-    $this->assertEquals(500, static::getProtectedValue($context, 'retryDelay'));
+    $this->assertSame('https://127.0.0.1:9999', $context->getServerUrl());
+    $this->assertEquals(7, self::getProtectedValue($context, 'connectionTimeout'));
+    $this->assertEquals(500, self::getProtectedValue($context, 'retryDelay'));
   }
 
   /**
@@ -1124,17 +1104,15 @@ class PhpServerContextTest extends TestCase {
   /**
    * Data provider for testConstructorThrowsWhenWebrootMissing().
    *
-   * @return array<string, array<string, string>>
+   * @return \Iterator<string, array<string, string>>
    *   Test cases.
    */
-  public static function dataProviderConstructorThrowsWhenWebrootMissing(): array {
-    return [
-      'missing path' => [
-        'webroot' => '/nonexistent/webroot',
-      ],
-      'file' => [
-        'webroot' => __FILE__,
-      ],
+  public static function dataProviderConstructorThrowsWhenWebrootMissing(): \Iterator {
+    yield 'missing path' => [
+      'webroot' => '/nonexistent/webroot',
+    ];
+    yield 'file' => [
+      'webroot' => __FILE__,
     ];
   }
 
@@ -1152,37 +1130,35 @@ class PhpServerContextTest extends TestCase {
    */
   #[DataProvider('dataProviderGetServerUrl')]
   public function testGetServerUrl(string $host, int $port, string $protocol, string $expected_url): void {
-    $context = new PhpServerContext(static::getFixturesPath(), $host, $port, $protocol);
+    $context = new PhpServerContext(self::getFixturesPath(), $host, $port, $protocol);
 
-    $this->assertEquals($expected_url, $context->getServerUrl());
+    $this->assertSame($expected_url, $context->getServerUrl());
   }
 
   /**
    * Data provider for server URL tests.
    *
-   * @return array<string, array<string, mixed>>
+   * @return \Iterator<string, array<string, mixed>>
    *   Test cases.
    */
-  public static function dataProviderGetServerUrl(): array {
-    return [
-      'loopback' => [
-        'host' => '127.0.0.1',
-        'port' => 8888,
-        'protocol' => 'http',
-        'expected_url' => 'http://127.0.0.1:8888',
-      ],
-      'wildcard host' => [
-        'host' => '0.0.0.0',
-        'port' => 8889,
-        'protocol' => 'http',
-        'expected_url' => 'http://0.0.0.0:8889',
-      ],
-      'secure protocol' => [
-        'host' => 'localhost',
-        'port' => 443,
-        'protocol' => 'https',
-        'expected_url' => 'https://localhost:443',
-      ],
+  public static function dataProviderGetServerUrl(): \Iterator {
+    yield 'loopback' => [
+      'host' => '127.0.0.1',
+      'port' => 8888,
+      'protocol' => 'http',
+      'expected_url' => 'http://127.0.0.1:8888',
+    ];
+    yield 'wildcard host' => [
+      'host' => '0.0.0.0',
+      'port' => 8889,
+      'protocol' => 'http',
+      'expected_url' => 'http://0.0.0.0:8889',
+    ];
+    yield 'secure protocol' => [
+      'host' => 'localhost',
+      'port' => 443,
+      'protocol' => 'https',
+      'expected_url' => 'https://localhost:443',
     ];
   }
 
@@ -1192,13 +1168,13 @@ class PhpServerContextTest extends TestCase {
   public function testIsPortInUse(): void {
     [$server, $port] = $this->openListeningSocket();
 
-    $context = new PhpServerContext(static::getFixturesPath(), '127.0.0.1', $port);
+    $context = new PhpServerContext(self::getFixturesPath(), '127.0.0.1', $port);
 
-    $this->assertTrue(static::callProtectedMethod($context, 'isPortInUse', [$port]));
+    $this->assertTrue(self::callProtectedMethod($context, 'isPortInUse', [$port]));
 
     fclose($server);
 
-    $this->assertFalse(static::callProtectedMethod($context, 'isPortInUse', [$port]));
+    $this->assertFalse(self::callProtectedMethod($context, 'isPortInUse', [$port]));
   }
 
   /**
@@ -1207,9 +1183,9 @@ class PhpServerContextTest extends TestCase {
   public function testIsPortInUseResolvesWildcardHost(): void {
     [$server, $port] = $this->openListeningSocket();
 
-    $context = new PhpServerContext(static::getFixturesPath(), '0.0.0.0', $port);
+    $context = new PhpServerContext(self::getFixturesPath(), '0.0.0.0', $port);
 
-    $this->assertTrue(static::callProtectedMethod($context, 'isPortInUse', [$port]));
+    $this->assertTrue(self::callProtectedMethod($context, 'isPortInUse', [$port]));
 
     fclose($server);
   }
@@ -1220,13 +1196,13 @@ class PhpServerContextTest extends TestCase {
   public function testCanConnect(): void {
     [$server, $port] = $this->openListeningSocket();
 
-    $context = new PhpServerContext(static::getFixturesPath(), '127.0.0.1', $port);
+    $context = new PhpServerContext(self::getFixturesPath(), '127.0.0.1', $port);
 
-    $this->assertTrue(static::callProtectedMethod($context, 'canConnect', [1]));
+    $this->assertTrue(self::callProtectedMethod($context, 'canConnect', [1]));
 
     fclose($server);
 
-    $this->assertFalse(static::callProtectedMethod($context, 'canConnect', [1]));
+    $this->assertFalse(self::callProtectedMethod($context, 'canConnect', [1]));
   }
 
   /**
@@ -1235,9 +1211,9 @@ class PhpServerContextTest extends TestCase {
   public function testCanConnectUsesConfiguredTimeout(): void {
     [$server, $port] = $this->openListeningSocket();
 
-    $context = new PhpServerContext(static::getFixturesPath(), '127.0.0.1', $port, 'http', FALSE, 1);
+    $context = new PhpServerContext(self::getFixturesPath(), '127.0.0.1', $port, 'http', FALSE, 1);
 
-    $this->assertTrue(static::callProtectedMethod($context, 'canConnect'));
+    $this->assertTrue(self::callProtectedMethod($context, 'canConnect'));
 
     fclose($server);
   }
@@ -1257,7 +1233,7 @@ class PhpServerContextTest extends TestCase {
   #[DataProvider('dataProviderFreePort')]
   public function testFreePort(int $pid, bool $terminated, bool $still_in_use, bool $expected_result): void {
     $context = $this->getStubBuilder(PhpServerContext::class)
-      ->setConstructorArgs([static::getFixturesPath()])
+      ->setConstructorArgs([self::getFixturesPath()])
       ->onlyMethods(['getPid', 'terminateProcess', 'isPortInUse'])
       ->getStub();
 
@@ -1265,41 +1241,39 @@ class PhpServerContextTest extends TestCase {
     $context->method('terminateProcess')->willReturn($terminated);
     $context->method('isPortInUse')->willReturn($still_in_use);
 
-    $this->assertEquals($expected_result, static::callProtectedMethod($context, 'freePort', [8888]));
+    $this->assertEquals($expected_result, self::callProtectedMethod($context, 'freePort', [8888]));
   }
 
   /**
    * Data provider for port freeing tests.
    *
-   * @return array<string, array<string, mixed>>
+   * @return \Iterator<string, array<string, mixed>>
    *   Test cases.
    */
-  public static function dataProviderFreePort(): array {
-    return [
-      'process terminated and port freed' => [
-        'pid' => 12345,
-        'terminated' => TRUE,
-        'still_in_use' => FALSE,
-        'expected_result' => TRUE,
-      ],
-      'process terminated but port still held' => [
-        'pid' => 12345,
-        'terminated' => TRUE,
-        'still_in_use' => TRUE,
-        'expected_result' => FALSE,
-      ],
-      'termination reported a failure but port freed' => [
-        'pid' => 12345,
-        'terminated' => FALSE,
-        'still_in_use' => FALSE,
-        'expected_result' => TRUE,
-      ],
-      'termination failed and port still held' => [
-        'pid' => 12345,
-        'terminated' => FALSE,
-        'still_in_use' => TRUE,
-        'expected_result' => FALSE,
-      ],
+  public static function dataProviderFreePort(): \Iterator {
+    yield 'process terminated and port freed' => [
+      'pid' => 12345,
+      'terminated' => TRUE,
+      'still_in_use' => FALSE,
+      'expected_result' => TRUE,
+    ];
+    yield 'process terminated but port still held' => [
+      'pid' => 12345,
+      'terminated' => TRUE,
+      'still_in_use' => TRUE,
+      'expected_result' => FALSE,
+    ];
+    yield 'termination reported a failure but port freed' => [
+      'pid' => 12345,
+      'terminated' => FALSE,
+      'still_in_use' => FALSE,
+      'expected_result' => TRUE,
+    ];
+    yield 'termination failed and port still held' => [
+      'pid' => 12345,
+      'terminated' => FALSE,
+      'still_in_use' => TRUE,
+      'expected_result' => FALSE,
     ];
   }
 
@@ -1314,7 +1288,7 @@ class PhpServerContextTest extends TestCase {
   #[DataProvider('dataProviderFreePortWithoutProcess')]
   public function testFreePortWithoutProcess(bool $still_in_use, bool $expected_result): void {
     $context = $this->getMockBuilder(PhpServerContext::class)
-      ->setConstructorArgs([static::getFixturesPath()])
+      ->setConstructorArgs([self::getFixturesPath()])
       ->onlyMethods(['getPid', 'terminateProcess', 'isPortInUse'])
       ->getMock();
 
@@ -1322,25 +1296,23 @@ class PhpServerContextTest extends TestCase {
     $context->expects($this->never())->method('terminateProcess');
     $context->method('isPortInUse')->willReturn($still_in_use);
 
-    $this->assertSame($expected_result, static::callProtectedMethod($context, 'freePort', [8888]));
+    $this->assertSame($expected_result, self::callProtectedMethod($context, 'freePort', [8888]));
   }
 
   /**
    * Data provider for testFreePortWithoutProcess().
    *
-   * @return array<string, array<string, bool>>
+   * @return \Iterator<string, array<string, bool>>
    *   Test cases.
    */
-  public static function dataProviderFreePortWithoutProcess(): array {
-    return [
-      'process exited before the lookup' => [
-        'still_in_use' => FALSE,
-        'expected_result' => TRUE,
-      ],
-      'port held by a process the lookup cannot identify' => [
-        'still_in_use' => TRUE,
-        'expected_result' => FALSE,
-      ],
+  public static function dataProviderFreePortWithoutProcess(): \Iterator {
+    yield 'process exited before the lookup' => [
+      'still_in_use' => FALSE,
+      'expected_result' => TRUE,
+    ];
+    yield 'port held by a process the lookup cannot identify' => [
+      'still_in_use' => TRUE,
+      'expected_result' => FALSE,
     ];
   }
 
@@ -1363,69 +1335,67 @@ class PhpServerContextTest extends TestCase {
     $scope->method('getScenario')->willReturn($scenario);
     $scope->method('getFeature')->willReturn($feature);
 
-    $context = new PhpServerContext(static::getFixturesPath());
+    $context = new PhpServerContext(self::getFixturesPath());
 
-    $this->assertEquals($expected_result, static::callProtectedMethod($context, 'isTagged', [$scope]));
+    $this->assertEquals($expected_result, self::callProtectedMethod($context, 'isTagged', [$scope]));
   }
 
   /**
    * Data provider for isTagged tests.
    *
-   * @return array<string, array<string, mixed>>
+   * @return \Iterator<string, array<string, mixed>>
    *   Test cases.
    */
-  public static function dataProviderIsTagged(): array {
-    return [
-      'tagged on the scenario' => [
-        'scenario_tags' => ['phpserver'],
-        'feature_tags' => [],
-        'expected_result' => TRUE,
-      ],
-      'tagged on the feature' => [
-        'scenario_tags' => [],
-        'feature_tags' => ['phpserver'],
-        'expected_result' => TRUE,
-      ],
-      'tagged on both' => [
-        'scenario_tags' => ['phpserver'],
-        'feature_tags' => ['phpserver'],
-        'expected_result' => TRUE,
-      ],
-      'not tagged at all' => [
-        'scenario_tags' => [],
-        'feature_tags' => [],
-        'expected_result' => FALSE,
-      ],
-      'a different tag only' => [
-        'scenario_tags' => ['apiserver'],
-        'feature_tags' => ['apiserver'],
-        'expected_result' => FALSE,
-      ],
-      'prefixed tag on the scenario' => [
-        'scenario_tags' => ['@phpserver'],
-        'feature_tags' => [],
-        'expected_result' => TRUE,
-      ],
-      'prefixed tag on the feature' => [
-        'scenario_tags' => [],
-        'feature_tags' => ['@phpserver'],
-        'expected_result' => TRUE,
-      ],
-      'prefixed tag among other tags' => [
-        'scenario_tags' => ['@smoke', '@phpserver'],
-        'feature_tags' => ['@api'],
-        'expected_result' => TRUE,
-      ],
-      'a different prefixed tag only' => [
-        'scenario_tags' => ['@apiserver'],
-        'feature_tags' => ['@apiserver'],
-        'expected_result' => FALSE,
-      ],
-      'a longer tag containing the name' => [
-        'scenario_tags' => ['@phpserver-extra', 'no-phpserver'],
-        'feature_tags' => ['@my-phpserver'],
-        'expected_result' => FALSE,
-      ],
+  public static function dataProviderIsTagged(): \Iterator {
+    yield 'tagged on the scenario' => [
+      'scenario_tags' => ['phpserver'],
+      'feature_tags' => [],
+      'expected_result' => TRUE,
+    ];
+    yield 'tagged on the feature' => [
+      'scenario_tags' => [],
+      'feature_tags' => ['phpserver'],
+      'expected_result' => TRUE,
+    ];
+    yield 'tagged on both' => [
+      'scenario_tags' => ['phpserver'],
+      'feature_tags' => ['phpserver'],
+      'expected_result' => TRUE,
+    ];
+    yield 'not tagged at all' => [
+      'scenario_tags' => [],
+      'feature_tags' => [],
+      'expected_result' => FALSE,
+    ];
+    yield 'a different tag only' => [
+      'scenario_tags' => ['apiserver'],
+      'feature_tags' => ['apiserver'],
+      'expected_result' => FALSE,
+    ];
+    yield 'prefixed tag on the scenario' => [
+      'scenario_tags' => ['@phpserver'],
+      'feature_tags' => [],
+      'expected_result' => TRUE,
+    ];
+    yield 'prefixed tag on the feature' => [
+      'scenario_tags' => [],
+      'feature_tags' => ['@phpserver'],
+      'expected_result' => TRUE,
+    ];
+    yield 'prefixed tag among other tags' => [
+      'scenario_tags' => ['@smoke', '@phpserver'],
+      'feature_tags' => ['@api'],
+      'expected_result' => TRUE,
+    ];
+    yield 'a different prefixed tag only' => [
+      'scenario_tags' => ['@apiserver'],
+      'feature_tags' => ['@apiserver'],
+      'expected_result' => FALSE,
+    ];
+    yield 'a longer tag containing the name' => [
+      'scenario_tags' => ['@phpserver-extra', 'no-phpserver'],
+      'feature_tags' => ['@my-phpserver'],
+      'expected_result' => FALSE,
     ];
   }
 
@@ -1439,25 +1409,23 @@ class PhpServerContextTest extends TestCase {
    */
   #[DataProvider('dataProviderHookAttributes')]
   public function testHookAttributes(string $method, array $expected_attributes): void {
-    $this->assertSame($expected_attributes, static::getMethodAttributes(PhpServerContext::class, $method));
+    $this->assertSame($expected_attributes, self::getMethodAttributes(PhpServerContext::class, $method));
   }
 
   /**
    * Data provider for hook attribute tests.
    *
-   * @return array<string, array<string, mixed>>
+   * @return \Iterator<string, array<string, mixed>>
    *   Test cases.
    */
-  public static function dataProviderHookAttributes(): array {
-    return [
-      'start the server before each scenario' => [
-        'method' => 'beforeScenarioStartServer',
-        'expected_attributes' => [[BeforeScenario::class, []]],
-      ],
-      'stop the server after each scenario' => [
-        'method' => 'afterScenarioStopServer',
-        'expected_attributes' => [[AfterScenario::class, []]],
-      ],
+  public static function dataProviderHookAttributes(): \Iterator {
+    yield 'start the server before each scenario' => [
+      'method' => 'beforeScenarioStartServer',
+      'expected_attributes' => [[BeforeScenario::class, []]],
+    ];
+    yield 'stop the server after each scenario' => [
+      'method' => 'afterScenarioStopServer',
+      'expected_attributes' => [[AfterScenario::class, []]],
     ];
   }
 
@@ -1465,7 +1433,7 @@ class PhpServerContextTest extends TestCase {
    * Test that the context declares no Behat annotations.
    */
   public function testDeclaresNoBehatAnnotations(): void {
-    $this->assertSame([], static::getBehatAnnotations(PhpServerContext::class));
+    $this->assertSame([], self::getBehatAnnotations(PhpServerContext::class));
   }
 
 }

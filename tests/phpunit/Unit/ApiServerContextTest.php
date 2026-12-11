@@ -28,7 +28,7 @@ use Psr\Http\Message\RequestInterface;
  * @phpstan-type HistoryTransaction array{request: \Psr\Http\Message\RequestInterface, response: \Psr\Http\Message\ResponseInterface|null, error: mixed, options: array<array-key, mixed>}
  */
 #[CoversClass(ApiServerContext::class)]
-class ApiServerContextTest extends TestCase {
+final class ApiServerContextTest extends TestCase {
 
   use BehatDefinitionTrait;
   use ReflectionTrait;
@@ -59,7 +59,7 @@ class ApiServerContextTest extends TestCase {
     $history = new \ArrayObject();
     $options = ['handler' => $this->createHandlerStack([new Response(500)], $history)] + $additional_options;
 
-    $client = static::callProtectedMethod($context, 'createHttpClient', [$options]);
+    $client = self::callProtectedMethod($context, 'createHttpClient', [$options]);
 
     $this->assertInstanceOf(Client::class, $client);
 
@@ -79,44 +79,42 @@ class ApiServerContextTest extends TestCase {
   /**
    * Data provider for createHttpClient tests.
    *
-   * @return array<string, array<string, mixed>>
+   * @return \Iterator<string, array<string, mixed>>
    *   Test cases.
    */
-  public static function dataProviderCreateHttpClient(): array {
-    return [
-      'defaults' => [
-        'server_url' => 'http://test.example',
-        'additional_options' => [],
-        'expected_uri' => 'http://test.example/admin/status',
-        'expected_options' => [
-          RequestOptions::HTTP_ERRORS => FALSE,
-          RequestOptions::CONNECT_TIMEOUT => ApiServerContext::DEFAULT_CONNECT_TIMEOUT,
-          RequestOptions::TIMEOUT => ApiServerContext::DEFAULT_REQUEST_TIMEOUT,
-          RequestOptions::READ_TIMEOUT => ApiServerContext::DEFAULT_READ_TIMEOUT,
-        ],
+  public static function dataProviderCreateHttpClient(): \Iterator {
+    yield 'defaults' => [
+      'server_url' => 'http://test.example',
+      'additional_options' => [],
+      'expected_uri' => 'http://test.example/admin/status',
+      'expected_options' => [
+        RequestOptions::HTTP_ERRORS => FALSE,
+        RequestOptions::CONNECT_TIMEOUT => ApiServerContext::DEFAULT_CONNECT_TIMEOUT,
+        RequestOptions::TIMEOUT => ApiServerContext::DEFAULT_REQUEST_TIMEOUT,
+        RequestOptions::READ_TIMEOUT => ApiServerContext::DEFAULT_READ_TIMEOUT,
       ],
-      'additional option' => [
-        'server_url' => 'https://test.example',
-        'additional_options' => [RequestOptions::VERIFY => FALSE],
-        'expected_uri' => 'https://test.example/admin/status',
-        'expected_options' => [
-          RequestOptions::HTTP_ERRORS => FALSE,
-          RequestOptions::CONNECT_TIMEOUT => ApiServerContext::DEFAULT_CONNECT_TIMEOUT,
-          RequestOptions::TIMEOUT => ApiServerContext::DEFAULT_REQUEST_TIMEOUT,
-          RequestOptions::READ_TIMEOUT => ApiServerContext::DEFAULT_READ_TIMEOUT,
-          RequestOptions::VERIFY => FALSE,
-        ],
+    ];
+    yield 'additional option' => [
+      'server_url' => 'https://test.example',
+      'additional_options' => [RequestOptions::VERIFY => FALSE],
+      'expected_uri' => 'https://test.example/admin/status',
+      'expected_options' => [
+        RequestOptions::HTTP_ERRORS => FALSE,
+        RequestOptions::CONNECT_TIMEOUT => ApiServerContext::DEFAULT_CONNECT_TIMEOUT,
+        RequestOptions::TIMEOUT => ApiServerContext::DEFAULT_REQUEST_TIMEOUT,
+        RequestOptions::READ_TIMEOUT => ApiServerContext::DEFAULT_READ_TIMEOUT,
+        RequestOptions::VERIFY => FALSE,
       ],
-      'additional option replaces a default' => [
-        'server_url' => 'http://test.example',
-        'additional_options' => [RequestOptions::TIMEOUT => 30],
-        'expected_uri' => 'http://test.example/admin/status',
-        'expected_options' => [
-          RequestOptions::HTTP_ERRORS => FALSE,
-          RequestOptions::CONNECT_TIMEOUT => ApiServerContext::DEFAULT_CONNECT_TIMEOUT,
-          RequestOptions::TIMEOUT => 30,
-          RequestOptions::READ_TIMEOUT => ApiServerContext::DEFAULT_READ_TIMEOUT,
-        ],
+    ];
+    yield 'additional option replaces a default' => [
+      'server_url' => 'http://test.example',
+      'additional_options' => [RequestOptions::TIMEOUT => 30],
+      'expected_uri' => 'http://test.example/admin/status',
+      'expected_options' => [
+        RequestOptions::HTTP_ERRORS => FALSE,
+        RequestOptions::CONNECT_TIMEOUT => ApiServerContext::DEFAULT_CONNECT_TIMEOUT,
+        RequestOptions::TIMEOUT => 30,
+        RequestOptions::READ_TIMEOUT => ApiServerContext::DEFAULT_READ_TIMEOUT,
       ],
     ];
   }
@@ -136,7 +134,7 @@ class ApiServerContextTest extends TestCase {
       ->onlyMethods(['printDebug'])
       ->getStub();
 
-    $result = static::callProtectedMethod($context, 'prepareResponse', [$json_input]);
+    $result = self::callProtectedMethod($context, 'prepareResponse', [$json_input]);
 
     $this->assertIsArray($result);
     $this->assertCount(1, $result);
@@ -168,34 +166,32 @@ class ApiServerContextTest extends TestCase {
   /**
    * Data provider for prepareResponse tests.
    *
-   * @return array<string, array<string, mixed>>
+   * @return \Iterator<string, array<string, mixed>>
    *   Test cases.
    */
-  public static function dataProviderPrepareResponse(): array {
-    return [
-      'code only' => [
-        'json_input' => '{"code": 200}',
-        'expected_values' => [
-          'code' => 200,
-          'reason' => 'OK',
-          'body_raw' => '',
-        ],
+  public static function dataProviderPrepareResponse(): \Iterator {
+    yield 'code only' => [
+      'json_input' => '{"code": 200}',
+      'expected_values' => [
+        'code' => 200,
+        'reason' => 'OK',
+        'body_raw' => '',
       ],
-      'full response' => [
-        'json_input' => '{"code": 404, "reason": "Not Found", "headers": {"Content-Type": "application/json"}, "body": "test"}',
-        'expected_values' => [
-          'code' => 404,
-          'reason' => 'Not Found',
-          'headers.Content-Type' => 'application/json',
-          'body_raw' => 'test',
-        ],
+    ];
+    yield 'full response' => [
+      'json_input' => '{"code": 404, "reason": "Not Found", "headers": {"Content-Type": "application/json"}, "body": "test"}',
+      'expected_values' => [
+        'code' => 404,
+        'reason' => 'Not Found',
+        'headers.Content-Type' => 'application/json',
+        'body_raw' => 'test',
       ],
-      'array body' => [
-        'json_input' => '{"code": 200, "body": {"key": "value"}}',
-        'expected_values' => [
-          'code' => 200,
-          'body_raw' => json_encode(['key' => 'value']),
-        ],
+    ];
+    yield 'array body' => [
+      'json_input' => '{"code": 200, "body": {"key": "value"}}',
+      'expected_values' => [
+        'code' => 200,
+        'body_raw' => json_encode(['key' => 'value']),
       ],
     ];
   }
@@ -224,42 +220,40 @@ class ApiServerContextTest extends TestCase {
     $this->expectException($exception_class);
     $this->expectExceptionMessage($exception_message);
 
-    static::callProtectedMethod($context, 'prepareResponse', [$json_input]);
+    self::callProtectedMethod($context, 'prepareResponse', [$json_input]);
   }
 
   /**
    * Data provider for prepareResponse with invalid inputs.
    *
-   * @return array<string, array{json_input: string, exception_class: class-string<\Throwable>, exception_message: string}>
+   * @return \Iterator<string, array{json_input: string, exception_class: class-string<\Throwable>, exception_message: string}>
    *   Test cases.
    */
-  public static function dataProviderPrepareResponseInvalid(): array {
-    return [
-      'invalid JSON' => [
-        'json_input' => 'invalid json',
-        'exception_class' => \InvalidArgumentException::class,
-        'exception_message' => 'Request data is not a valid JSON.',
-      ],
-      'non-numeric code' => [
-        'json_input' => '{"code": "not-a-number"}',
-        'exception_class' => \InvalidArgumentException::class,
-        'exception_message' => 'Status code must be a number.',
-      ],
-      'empty reason' => [
-        'json_input' => '{"code": 200, "reason": ""}',
-        'exception_class' => \InvalidArgumentException::class,
-        'exception_message' => 'Reason must be a non-empty string.',
-      ],
-      'non-string reason' => [
-        'json_input' => '{"code": 200, "reason": 404}',
-        'exception_class' => \InvalidArgumentException::class,
-        'exception_message' => 'Reason must be a non-empty string.',
-      ],
-      'non-array headers' => [
-        'json_input' => '{"code": 200, "headers": "not-an-array"}',
-        'exception_class' => \InvalidArgumentException::class,
-        'exception_message' => 'Headers must be an array.',
-      ],
+  public static function dataProviderPrepareResponseInvalid(): \Iterator {
+    yield 'invalid JSON' => [
+      'json_input' => 'invalid json',
+      'exception_class' => \InvalidArgumentException::class,
+      'exception_message' => 'Request data is not a valid JSON.',
+    ];
+    yield 'non-numeric code' => [
+      'json_input' => '{"code": "not-a-number"}',
+      'exception_class' => \InvalidArgumentException::class,
+      'exception_message' => 'Status code must be a number.',
+    ];
+    yield 'empty reason' => [
+      'json_input' => '{"code": 200, "reason": ""}',
+      'exception_class' => \InvalidArgumentException::class,
+      'exception_message' => 'Reason must be a non-empty string.',
+    ];
+    yield 'non-string reason' => [
+      'json_input' => '{"code": 200, "reason": 404}',
+      'exception_class' => \InvalidArgumentException::class,
+      'exception_message' => 'Reason must be a non-empty string.',
+    ];
+    yield 'non-array headers' => [
+      'json_input' => '{"code": 200, "headers": "not-an-array"}',
+      'exception_class' => \InvalidArgumentException::class,
+      'exception_message' => 'Headers must be an array.',
     ];
   }
 
@@ -302,26 +296,24 @@ class ApiServerContextTest extends TestCase {
   /**
    * Data provider for apiWillRespondWithJson tests.
    *
-   * @return array<string, array<string, mixed>>
+   * @return \Iterator<string, array<string, mixed>>
    *   Test cases.
    */
-  public static function dataProviderApiWillRespondWithJson(): array {
-    return [
-      'default code' => [
-        'json_content' => '{"key": "value"}',
-        'code' => NULL,
-        'expected_code' => 200,
-      ],
-      'custom code' => [
-        'json_content' => '{"key": "value"}',
-        'code' => '201',
-        'expected_code' => 201,
-      ],
-      'custom code 404' => [
-        'json_content' => '{"error": "not found"}',
-        'code' => '404',
-        'expected_code' => 404,
-      ],
+  public static function dataProviderApiWillRespondWithJson(): \Iterator {
+    yield 'default code' => [
+      'json_content' => '{"key": "value"}',
+      'code' => NULL,
+      'expected_code' => 200,
+    ];
+    yield 'custom code' => [
+      'json_content' => '{"key": "value"}',
+      'code' => '201',
+      'expected_code' => 201,
+    ];
+    yield 'custom code 404' => [
+      'json_content' => '{"error": "not found"}',
+      'code' => '404',
+      'expected_code' => 404,
     ];
   }
 
@@ -349,20 +341,18 @@ class ApiServerContextTest extends TestCase {
   /**
    * Data provider for testApiWillRespondWithJsonThrowsOnInvalidJson().
    *
-   * @return array<string, array<string, string>>
+   * @return \Iterator<string, array<string, string>>
    *   Test cases.
    */
-  public static function dataProviderApiWillRespondWithJsonThrowsOnInvalidJson(): array {
-    return [
-      'not JSON' => [
-        'json_content' => 'not json',
-      ],
-      'empty' => [
-        'json_content' => '',
-      ],
-      'unterminated object' => [
-        'json_content' => '{"key": "value"',
-      ],
+  public static function dataProviderApiWillRespondWithJsonThrowsOnInvalidJson(): \Iterator {
+    yield 'not JSON' => [
+      'json_content' => 'not json',
+    ];
+    yield 'empty' => [
+      'json_content' => '',
+    ];
+    yield 'unterminated object' => [
+      'json_content' => '{"key": "value"',
     ];
   }
 
@@ -384,35 +374,33 @@ class ApiServerContextTest extends TestCase {
   /**
    * Data provider for testConstructorFixturesPaths.
    *
-   * @return array<string, array<string, mixed>>
+   * @return \Iterator<string, array<string, mixed>>
    *   Test cases.
    */
-  public static function dataProviderConstructorFixturesPaths(): array {
-    return [
-      'no paths' => [
-        'paths' => NULL,
-        'expected_paths' => [],
-      ],
-      'string path' => [
-        'paths' => '/path/to/fixtures',
-        'expected_paths' => ['/path/to/fixtures'],
-      ],
-      'array of paths' => [
-        'paths' => ['/path/to/fixtures1', '/path/to/fixtures2'],
-        'expected_paths' => ['/path/to/fixtures1', '/path/to/fixtures2'],
-      ],
-      'empty array' => [
-        'paths' => [],
-        'expected_paths' => [],
-      ],
-      'empty string' => [
-        'paths' => '',
-        'expected_paths' => [],
-      ],
-      'numeric string path' => [
-        'paths' => '123',
-        'expected_paths' => ['123'],
-      ],
+  public static function dataProviderConstructorFixturesPaths(): \Iterator {
+    yield 'no paths' => [
+      'paths' => NULL,
+      'expected_paths' => [],
+    ];
+    yield 'string path' => [
+      'paths' => '/path/to/fixtures',
+      'expected_paths' => ['/path/to/fixtures'],
+    ];
+    yield 'array of paths' => [
+      'paths' => ['/path/to/fixtures1', '/path/to/fixtures2'],
+      'expected_paths' => ['/path/to/fixtures1', '/path/to/fixtures2'],
+    ];
+    yield 'empty array' => [
+      'paths' => [],
+      'expected_paths' => [],
+    ];
+    yield 'empty string' => [
+      'paths' => '',
+      'expected_paths' => [],
+    ];
+    yield 'numeric string path' => [
+      'paths' => '123',
+      'expected_paths' => ['123'],
     ];
   }
 
@@ -434,23 +422,21 @@ class ApiServerContextTest extends TestCase {
   /**
    * Data provider for testConstructorWebroot.
    *
-   * @return array<string, array<string, string|null>>
+   * @return \Iterator<string, array<string, string|null>>
    *   Test cases.
    */
-  public static function dataProviderConstructorWebroot(): array {
-    return [
-      'not set' => [
-        'webroot' => NULL,
-        'expected_webroot' => ApiServerContext::DEFAULT_WEBROOT,
-      ],
-      'empty' => [
-        'webroot' => '',
-        'expected_webroot' => ApiServerContext::DEFAULT_WEBROOT,
-      ],
-      'custom' => [
-        'webroot' => __DIR__,
-        'expected_webroot' => __DIR__,
-      ],
+  public static function dataProviderConstructorWebroot(): \Iterator {
+    yield 'not set' => [
+      'webroot' => NULL,
+      'expected_webroot' => ApiServerContext::DEFAULT_WEBROOT,
+    ];
+    yield 'empty' => [
+      'webroot' => '',
+      'expected_webroot' => ApiServerContext::DEFAULT_WEBROOT,
+    ];
+    yield 'custom' => [
+      'webroot' => __DIR__,
+      'expected_webroot' => __DIR__,
     ];
   }
 
@@ -517,9 +503,9 @@ class ApiServerContextTest extends TestCase {
     // code rather than by throwing.
     $client = new Client(['handler' => $this->createHandlerStack($queue, $history), 'http_errors' => FALSE]);
 
-    static::setProtectedValue($context, 'client', $client);
-    static::setProtectedValue($context, 'debug', FALSE);
-    static::setProtectedValue($context, 'fixturesPaths', $fixtures_paths);
+    self::setProtectedValue($context, 'client', $client);
+    self::setProtectedValue($context, 'debug', FALSE);
+    self::setProtectedValue($context, 'fixturesPaths', $fixtures_paths);
   }
 
   /**
@@ -647,7 +633,7 @@ class ApiServerContextTest extends TestCase {
     $context->apiIsRunning();
 
     $this->assertCount(1, $history);
-    $this->assertEquals('/admin/status', (string) $this->getHistoryRequest($history, 0)->getUri());
+    $this->assertSame('/admin/status', (string) $this->getHistoryRequest($history, 0)->getUri());
   }
 
   /**
@@ -689,12 +675,12 @@ class ApiServerContextTest extends TestCase {
     $this->assertCount(2, $history);
 
     $responses_request = $this->getHistoryRequest($history, 0);
-    $this->assertEquals('DELETE', $responses_request->getMethod());
-    $this->assertEquals('/admin/responses', (string) $responses_request->getUri());
+    $this->assertSame('DELETE', $responses_request->getMethod());
+    $this->assertSame('/admin/responses', (string) $responses_request->getUri());
 
     $requests_request = $this->getHistoryRequest($history, 1);
-    $this->assertEquals('DELETE', $requests_request->getMethod());
-    $this->assertEquals('/admin/requests', (string) $requests_request->getUri());
+    $this->assertSame('DELETE', $requests_request->getMethod());
+    $this->assertSame('/admin/requests', (string) $requests_request->getUri());
   }
 
   /**
@@ -725,28 +711,26 @@ class ApiServerContextTest extends TestCase {
     }
 
     $this->assertInstanceOf(\RuntimeException::class, $exception);
-    $this->assertEquals($expected_message, $exception->getMessage());
+    $this->assertSame($expected_message, $exception->getMessage());
     $this->assertCount($expected_requests, $history);
   }
 
   /**
    * Data provider for reset failure tests.
    *
-   * @return array<string, array<string, mixed>>
+   * @return \Iterator<string, array<string, mixed>>
    *   Test cases.
    */
-  public static function dataProviderApiIsResetThrowsOnFailure(): array {
-    return [
-      'responses delete fails' => [
-        'queue' => [new Response(500)],
-        'expected_message' => 'Failed to delete the API responses.',
-        'expected_requests' => 1,
-      ],
-      'requests delete fails' => [
-        'queue' => [new Response(200), new Response(500)],
-        'expected_message' => 'Failed to delete the API requests.',
-        'expected_requests' => 2,
-      ],
+  public static function dataProviderApiIsResetThrowsOnFailure(): \Iterator {
+    yield 'responses delete fails' => [
+      'queue' => [new Response(500)],
+      'expected_message' => 'Failed to delete the API responses.',
+      'expected_requests' => 1,
+    ];
+    yield 'requests delete fails' => [
+      'queue' => [new Response(200), new Response(500)],
+      'expected_message' => 'Failed to delete the API requests.',
+      'expected_requests' => 2,
     ];
   }
 
@@ -762,8 +746,8 @@ class ApiServerContextTest extends TestCase {
     $this->assertCount(1, $history);
 
     $request = $this->getHistoryRequest($history, 0);
-    $this->assertEquals('DELETE', $request->getMethod());
-    $this->assertEquals('/admin/responses', (string) $request->getUri());
+    $this->assertSame('DELETE', $request->getMethod());
+    $this->assertSame('/admin/responses', (string) $request->getUri());
   }
 
   /**
@@ -802,12 +786,12 @@ class ApiServerContextTest extends TestCase {
     $this->assertCount(1, $history);
 
     $request = $this->getHistoryRequest($history, 0);
-    $this->assertEquals('PUT', $request->getMethod());
-    $this->assertEquals('/admin/responses', (string) $request->getUri());
+    $this->assertSame('PUT', $request->getMethod());
+    $this->assertSame('/admin/responses', (string) $request->getUri());
 
     $queued = $this->decodeQueuedResponse($request);
     $this->assertEquals(201, $queued['code']);
-    $this->assertEquals('hello', base64_decode($this->getQueuedResponseString($queued, 'body')));
+    $this->assertSame('hello', base64_decode($this->getQueuedResponseString($queued, 'body')));
   }
 
   /**
@@ -848,31 +832,29 @@ class ApiServerContextTest extends TestCase {
   /**
    * Data provider for file response tests.
    *
-   * @return array<string, array<string, string>>
+   * @return \Iterator<string, array<string, string>>
    *   Test cases.
    */
-  public static function dataProviderApiWillRespondWithFile(): array {
-    return [
-      'json' => [
-        'file_path' => 'test_data.json',
-        'expected_type' => 'application/json',
-      ],
-      'xml' => [
-        'file_path' => 'test_content.xml',
-        'expected_type' => 'application/xml',
-      ],
-      'html' => [
-        'file_path' => 'test_page.html',
-        'expected_type' => 'text/html',
-      ],
-      'txt found in the second path' => [
-        'file_path' => 'secondary_data.txt',
-        'expected_type' => 'text/plain',
-      ],
-      'unknown extension falls back to binary' => [
-        'file_path' => 'test_data.bin',
-        'expected_type' => 'application/octet-stream',
-      ],
+  public static function dataProviderApiWillRespondWithFile(): \Iterator {
+    yield 'json' => [
+      'file_path' => 'test_data.json',
+      'expected_type' => 'application/json',
+    ];
+    yield 'xml' => [
+      'file_path' => 'test_content.xml',
+      'expected_type' => 'application/xml',
+    ];
+    yield 'html' => [
+      'file_path' => 'test_page.html',
+      'expected_type' => 'text/html',
+    ];
+    yield 'txt found in the second path' => [
+      'file_path' => 'secondary_data.txt',
+      'expected_type' => 'text/plain',
+    ];
+    yield 'unknown extension falls back to binary' => [
+      'file_path' => 'test_data.bin',
+      'expected_type' => 'application/octet-stream',
     ];
   }
 
@@ -924,19 +906,17 @@ class ApiServerContextTest extends TestCase {
   /**
    * Data provider for testApiWillRespondWithFileThrowsWhenMissing().
    *
-   * @return array<string, array<string, mixed>>
+   * @return \Iterator<string, array<string, mixed>>
    *   Test cases.
    */
-  public static function dataProviderApiWillRespondWithFileThrowsWhenMissing(): array {
-    return [
-      'missing file' => [
-        'fixtures_paths' => ['/nonexistent/one', '/nonexistent/two'],
-        'file_path' => 'missing.json',
-      ],
-      'directory with the file name' => [
-        'fixtures_paths' => [__DIR__ . '/../../behat'],
-        'file_path' => 'fixtures',
-      ],
+  public static function dataProviderApiWillRespondWithFileThrowsWhenMissing(): \Iterator {
+    yield 'missing file' => [
+      'fixtures_paths' => ['/nonexistent/one', '/nonexistent/two'],
+      'file_path' => 'missing.json',
+    ];
+    yield 'directory with the file name' => [
+      'fixtures_paths' => [__DIR__ . '/../../behat'],
+      'file_path' => 'fixtures',
     ];
   }
 
@@ -967,26 +947,24 @@ class ApiServerContextTest extends TestCase {
   /**
    * Data provider for queued response count tests.
    *
-   * @return array<string, array<string, mixed>>
+   * @return \Iterator<string, array<string, mixed>>
    *   Test cases.
    */
-  public static function dataProviderApiShouldHaveQueuedResponses(): array {
-    return [
-      'matching count' => [
-        'header_value' => '3',
-        'expected_count' => '3',
-        'expect_exception' => FALSE,
-      ],
-      'empty queue' => [
-        'header_value' => '0',
-        'expected_count' => '0',
-        'expect_exception' => FALSE,
-      ],
-      'mismatched count' => [
-        'header_value' => '1',
-        'expected_count' => '5',
-        'expect_exception' => TRUE,
-      ],
+  public static function dataProviderApiShouldHaveQueuedResponses(): \Iterator {
+    yield 'matching count' => [
+      'header_value' => '3',
+      'expected_count' => '3',
+      'expect_exception' => FALSE,
+    ];
+    yield 'empty queue' => [
+      'header_value' => '0',
+      'expected_count' => '0',
+      'expect_exception' => FALSE,
+    ];
+    yield 'mismatched count' => [
+      'header_value' => '1',
+      'expected_count' => '5',
+      'expect_exception' => TRUE,
     ];
   }
 
@@ -1029,26 +1007,24 @@ class ApiServerContextTest extends TestCase {
   /**
    * Data provider for received request count tests.
    *
-   * @return array<string, array<string, mixed>>
+   * @return \Iterator<string, array<string, mixed>>
    *   Test cases.
    */
-  public static function dataProviderApiShouldHaveReceivedRequests(): array {
-    return [
-      'matching count' => [
-        'header_value' => '2',
-        'expected_count' => '2',
-        'expect_exception' => FALSE,
-      ],
-      'no requests yet' => [
-        'header_value' => '0',
-        'expected_count' => '0',
-        'expect_exception' => FALSE,
-      ],
-      'mismatched count' => [
-        'header_value' => '4',
-        'expected_count' => '1',
-        'expect_exception' => TRUE,
-      ],
+  public static function dataProviderApiShouldHaveReceivedRequests(): \Iterator {
+    yield 'matching count' => [
+      'header_value' => '2',
+      'expected_count' => '2',
+      'expect_exception' => FALSE,
+    ];
+    yield 'no requests yet' => [
+      'header_value' => '0',
+      'expected_count' => '0',
+      'expect_exception' => FALSE,
+    ];
+    yield 'mismatched count' => [
+      'header_value' => '4',
+      'expected_count' => '1',
+      'expect_exception' => TRUE,
     ];
   }
 
@@ -1075,64 +1051,62 @@ class ApiServerContextTest extends TestCase {
    */
   #[DataProvider('dataProviderStepAttributes')]
   public function testStepAttributes(string $method, array $expected_attributes): void {
-    $this->assertSame($expected_attributes, static::getMethodAttributes(ApiServerContext::class, $method));
+    $this->assertSame($expected_attributes, self::getMethodAttributes(ApiServerContext::class, $method));
   }
 
   /**
    * Data provider for step attribute tests.
    *
-   * @return array<string, array<string, mixed>>
+   * @return \Iterator<string, array<string, mixed>>
    *   Test cases.
    */
-  public static function dataProviderStepAttributes(): array {
-    return [
-      'server is running' => [
-        'method' => 'apiIsRunning',
-        'expected_attributes' => [[Given::class, ['(the )API server is running']]],
+  public static function dataProviderStepAttributes(): \Iterator {
+    yield 'server is running' => [
+      'method' => 'apiIsRunning',
+      'expected_attributes' => [[Given::class, ['(the )API server is running']]],
+    ];
+    yield 'server is reset' => [
+      'method' => 'apiIsReset',
+      'expected_attributes' => [[Given::class, ['(the )API server is reset']]],
+    ];
+    yield 'no responses' => [
+      'method' => 'apiHasNoResponses',
+      'expected_attributes' => [[Given::class, ['(the )API has no responses']]],
+    ];
+    yield 'debug requests' => [
+      'method' => 'apiDebugRequests',
+      'expected_attributes' => [[When::class, ['I debug API requests']]],
+    ];
+    yield 'respond with' => [
+      'method' => 'apiWillRespondWith',
+      'expected_attributes' => [[Given::class, ['(the )API will respond with:']]],
+    ];
+    yield 'respond with JSON' => [
+      'method' => 'apiWillRespondWithJson',
+      'expected_attributes' => [
+        [Given::class, ['(the )API will respond with JSON:']],
+        [Given::class, ['(the )API will respond with JSON and :code code:']],
       ],
-      'server is reset' => [
-        'method' => 'apiIsReset',
-        'expected_attributes' => [[Given::class, ['(the )API server is reset']]],
+    ];
+    yield 'respond with file' => [
+      'method' => 'apiWillRespondWithFile',
+      'expected_attributes' => [
+        [Given::class, ['(the )API will respond with file :file_path']],
+        [Given::class, ['(the )API will respond with file :file_path and :code code']],
       ],
-      'no responses' => [
-        'method' => 'apiHasNoResponses',
-        'expected_attributes' => [[Given::class, ['(the )API has no responses']]],
+    ];
+    yield 'queued responses' => [
+      'method' => 'apiShouldHaveQueuedResponses',
+      'expected_attributes' => [
+        [Then::class, ['(the )API server should have :count queued response(s)']],
+        [Then::class, ['(the )API server should have :count response(s) queued']],
       ],
-      'debug requests' => [
-        'method' => 'apiDebugRequests',
-        'expected_attributes' => [[When::class, ['I debug API requests']]],
-      ],
-      'respond with' => [
-        'method' => 'apiWillRespondWith',
-        'expected_attributes' => [[Given::class, ['(the )API will respond with:']]],
-      ],
-      'respond with JSON' => [
-        'method' => 'apiWillRespondWithJson',
-        'expected_attributes' => [
-          [Given::class, ['(the )API will respond with JSON:']],
-          [Given::class, ['(the )API will respond with JSON and :code code:']],
-        ],
-      ],
-      'respond with file' => [
-        'method' => 'apiWillRespondWithFile',
-        'expected_attributes' => [
-          [Given::class, ['(the )API will respond with file :file_path']],
-          [Given::class, ['(the )API will respond with file :file_path and :code code']],
-        ],
-      ],
-      'queued responses' => [
-        'method' => 'apiShouldHaveQueuedResponses',
-        'expected_attributes' => [
-          [Then::class, ['(the )API server should have :count queued response(s)']],
-          [Then::class, ['(the )API server should have :count response(s) queued']],
-        ],
-      ],
-      'received requests' => [
-        'method' => 'apiShouldHaveReceivedRequests',
-        'expected_attributes' => [
-          [Then::class, ['(the )API server should have received :count request(s)']],
-          [Then::class, ['(the )API server should have :count received request(s)']],
-        ],
+    ];
+    yield 'received requests' => [
+      'method' => 'apiShouldHaveReceivedRequests',
+      'expected_attributes' => [
+        [Then::class, ['(the )API server should have received :count request(s)']],
+        [Then::class, ['(the )API server should have :count received request(s)']],
       ],
     ];
   }
@@ -1141,7 +1115,7 @@ class ApiServerContextTest extends TestCase {
    * Test that the context declares no Behat annotations.
    */
   public function testDeclaresNoBehatAnnotations(): void {
-    $this->assertSame([], static::getBehatAnnotations(ApiServerContext::class));
+    $this->assertSame([], self::getBehatAnnotations(ApiServerContext::class));
   }
 
 }
