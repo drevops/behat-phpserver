@@ -1111,6 +1111,24 @@ final class ApiServerContextTest extends TestCase {
       'path' => '/search?q=two%20words',
       'expected_message' => NULL,
     ];
+    yield 'parameter without a value matches an empty value' => [
+      'records' => [['method' => 'GET', 'uri' => '/search', 'query' => 'flag=&q=x', 'headers' => [], 'body' => '']],
+      'method' => 'GET',
+      'path' => '/search?q=x&flag',
+      'expected_message' => NULL,
+    ];
+    yield 'dots in parameter names are kept' => [
+      'records' => [['method' => 'GET', 'uri' => '/search', 'query' => 'filter_name=x', 'headers' => [], 'body' => '']],
+      'method' => 'GET',
+      'path' => '/search?filter.name=x',
+      'expected_message' => 'No GET request to "/search?filter.name=x" was received.',
+    ];
+    yield 'repeated parameter keeps every value' => [
+      'records' => [['method' => 'GET', 'uri' => '/search', 'query' => 'a=1&a=2', 'headers' => [], 'body' => '']],
+      'method' => 'GET',
+      'path' => '/search?a=2',
+      'expected_message' => 'No GET request to "/search?a=2" was received.',
+    ];
     yield 'query with different value' => [
       'records' => $records,
       'method' => 'GET',
@@ -1383,6 +1401,7 @@ final class ApiServerContextTest extends TestCase {
     yield 'objects in lists match exactly' => ['expected' => '[{"a": 1}]', 'actual' => '[{"a": 1, "b": 2}]', 'subset' => TRUE, 'expected_result' => FALSE];
     yield 'objects in lists ignore key order' => ['expected' => '[{"b": 2, "a": 1}]', 'actual' => '[{"a": 1, "b": 2}]', 'subset' => TRUE, 'expected_result' => TRUE];
     yield 'integer matches equal float' => ['expected' => '{"a": 1}', 'actual' => '{"a": 1.0}', 'subset' => TRUE, 'expected_result' => TRUE];
+    yield 'large integers differ' => ['expected' => '{"a": 9007199254740992}', 'actual' => '{"a": 9007199254740993}', 'subset' => TRUE, 'expected_result' => FALSE];
     yield 'float differs' => ['expected' => '{"a": 1.5}', 'actual' => '{"a": 1}', 'subset' => TRUE, 'expected_result' => FALSE];
     yield 'number does not match numeric string' => ['expected' => '{"a": 1}', 'actual' => '{"a": "1"}', 'subset' => TRUE, 'expected_result' => FALSE];
     yield 'true does not match 1' => ['expected' => '{"a": true}', 'actual' => '{"a": 1}', 'subset' => TRUE, 'expected_result' => FALSE];
@@ -1514,9 +1533,17 @@ final class ApiServerContextTest extends TestCase {
       'body' => '{"method": "GET"}',
       'expected_message' => 'The API server returned malformed requests: Expected a list of requests.',
     ];
+    yield 'empty object instead of list' => [
+      'body' => '{}',
+      'expected_message' => 'The API server returned malformed requests: Expected a list of requests.',
+    ];
     yield 'request is not an object' => [
       'body' => '[{"method": "GET"}, "GET"]',
       'expected_message' => 'The API server returned malformed requests: Request #2 is not an object.',
+    ];
+    yield 'request is a list' => [
+      'body' => '[[]]',
+      'expected_message' => 'The API server returned malformed requests: Request #1 is not an object.',
     ];
   }
 

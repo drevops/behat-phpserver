@@ -187,12 +187,13 @@ class ApiServer {
    */
   protected function createRequest(): Request {
     [$uri, $query] = static::splitRequestUri(isset($_SERVER['REQUEST_URI']) && is_scalar($_SERVER['REQUEST_URI']) ? (string) $_SERVER['REQUEST_URI'] : '/');
+    $body = file_get_contents('php://input');
 
     return new Request(
       isset($_SERVER['REQUEST_METHOD']) && is_string($_SERVER['REQUEST_METHOD']) ? $_SERVER['REQUEST_METHOD'] : 'GET',
       $uri,
       getallheaders(),
-      file_get_contents('php://input') ?: '',
+      $body === FALSE ? '' : $body,
       $query
     );
   }

@@ -236,7 +236,7 @@ Each step passes when any received request matches. The steps match a request by
 |--------------|---------------------------------------------------------------------------------------------------------|
 | Method       | Case-insensitive.                                                                                       |
 | Path         | Exact. A path without `?` matches any query string.                                                     |
-| Query string | Compared as parameters when the path holds `?`. Parameter order and encoding are ignored; list order counts. |
+| Query string | Compared as decoded parameters when the path holds `?`. Different parameters may come in any order, and a repeated parameter's values must keep their order. |
 | JSON body    | Subset. Each listed object key must hold a matching value, and unlisted keys may hold any value. Nested objects match the same way. Lists and other values match exactly. |
 | Header       | Case-insensitive name, exact value.                                                                     |
 

@@ -586,22 +586,26 @@ class ApiServerContext extends PhpServerContext {
       throw new \RuntimeException('Failed to fetch the API requests.');
     }
 
-    $records = json_decode((string) $response->getBody(), TRUE);
+    // Objects are decoded as stdClass, so an object is not mistaken for a list.
+    $records = json_decode((string) $response->getBody());
 
-    if (!is_array($records) || !array_is_list($records)) {
+    if (!is_array($records)) {
       throw new \RuntimeException('The API server returned malformed requests: Expected a list of requests.');
     }
 
     $requests = [];
 
     foreach ($records as $index => $record) {
-      if (!is_array($record)) {
+      if (!$record instanceof \stdClass) {
         throw new \RuntimeException(sprintf('The API server returned malformed requests: Request #%d is not an object.', $index + 1));
       }
 
+      $record = get_object_vars($record);
+      $record_headers = $record['headers'] ?? NULL;
+      $record_headers = $record_headers instanceof \stdClass ? get_object_vars($record_headers) : $record_headers;
       $headers = [];
 
-      foreach (is_array($record['headers'] ?? NULL) ? $record['headers'] : [] as $header_name => $header_value) {
+      foreach (is_array($record_headers) ? $record_headers : [] as $header_name => $header_value) {
         if (is_scalar($header_value)) {
           $headers[(string) $header_name] = (string) $header_value;
         }
@@ -677,41 +681,32 @@ class ApiServerContext extends PhpServerContext {
   }
 
   /**
-   * Parse a query string into parameters with their keys sorted.
+   * Parse a query string into the values of each parameter name.
+   *
+   * Names are decoded but otherwise kept as sent, so "a.b" and "a_b" stay
+   * distinct, unlike with parse_str().
    *
    * @param string $query
    *   The query string, without the leading "?".
    *
-   * @return array<mixed, mixed>
-   *   The parameters, sorted by key at every level.
+   * @return array<string, array<int, string>>
+   *   The values of each name in the order they were sent, sorted by name.
    */
   protected static function parseQuery(string $query): array {
-    parse_str($query, $parameters);
+    $parameters = [];
 
-    return static::sortKeys($parameters);
-  }
-
-  /**
-   * Sort an array by key at every level.
-   *
-   * List keys sort into their original order, so list order is kept.
-   *
-   * @param array<mixed, mixed> $data
-   *   The array to sort.
-   *
-   * @return array<mixed, mixed>
-   *   The sorted array.
-   */
-  protected static function sortKeys(array $data): array {
-    ksort($data);
-
-    foreach ($data as $key => $value) {
-      if (is_array($value)) {
-        $data[$key] = static::sortKeys($value);
+    foreach (explode('&', $query) as $pair) {
+      if ($pair === '') {
+        continue;
       }
+
+      [$name, $value] = explode('=', $pair, 2) + [1 => ''];
+      $parameters[urldecode($name)][] = urldecode($value);
     }
 
-    return $data;
+    ksort($parameters, SORT_STRING);
+
+    return $parameters;
   }
 
   /**
@@ -762,6 +757,12 @@ class ApiServerContext extends PhpServerContext {
       }
 
       return TRUE;
+    }
+
+    // A float cast merges large distinct integers, so integer pairs compare
+    // as they are.
+    if (is_int($expected) && is_int($actual)) {
+      return $expected === $actual;
     }
 
     // JSON has a single number type, so 1 and 1.0 are the same value.
