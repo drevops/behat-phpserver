@@ -15,6 +15,7 @@
 ![LICENSE](https://img.shields.io/github/license/drevops/behat-phpserver)
 ![Renovate](https://img.shields.io/badge/renovate-enabled-green?logo=renovatebot)
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/drevops/behat-phpserver/badge)](https://scorecard.dev/viewer/?uri=github.com/drevops/behat-phpserver)
+[![OpenSSF Best Practices](https://www.bestpractices.dev/projects/18009/badge)](https://www.bestpractices.dev/projects/18009)
 
 [![Vortex Ecosystem](https://img.shields.io/badge/%F0%9F%8C%80-Vortex%20Ecosystem-2C5A68?style=for-the-badge&labelColor=65ACBC)](https://github.com/drevops/vortex)
 </div>
@@ -313,7 +314,7 @@ An error response carries its message in the status line and in a JSON body, suc
 
 ## 🤝 Contributing
 
-See [`CONTRIBUTING.md`](CONTRIBUTING.md) for local setup, linting, testing and maintenance. [`RELEASING.md`](RELEASING.md) lists the steps to release a version.
+Report bugs and request features in [GitHub issues](https://github.com/drevops/behat-phpserver/issues). See [`CONTRIBUTING.md`](CONTRIBUTING.md) for local setup, linting, testing and maintenance. [`RELEASING.md`](RELEASING.md) lists the steps to release a version.
 
 ## 🔒 Security
 
