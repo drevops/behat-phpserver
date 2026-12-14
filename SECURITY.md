@@ -17,7 +17,7 @@ Security fixes go into the latest `3.x` release, and into the latest `2.x` relea
 Report a vulnerability privately, so it stays hidden until a fix is out. Use either channel:
 
 - Open a [private security advisory](https://github.com/drevops/behat-phpserver/security/advisories/new). The same form opens from **Report a vulnerability** on the repository's **Security** tab.
-- Email <alex@drevops.com>.
+- Email <security@drevops.com>.
 
 Keep the details out of public issues, pull requests and discussions.
 
