@@ -34,7 +34,7 @@
         "ergebnis/composer-normalize": "^2.59.0",
         "friends-of-behat/mink-extension": "^2.7.5 || ^3.0@alpha",
         "phpstan/phpstan": "^2.3.7",
-        "phpunit/phpunit": "^12.5.49",
+        "phpunit/phpunit": "^12.5.50",
         "rector/rector": "^2.9.2",
         "symfony/dependency-injection": "^6.4 || ^7.0 || ^8.0",
         "symfony/http-client": "^6 || ^7.2.2 || ^8.0.0",
