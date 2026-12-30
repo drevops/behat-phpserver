@@ -118,7 +118,7 @@ jobs:
           if-no-files-found: error
 
       - name: Upload test results to Codecov
-        uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7
+        uses: codecov/codecov-action@84b928902c8a96b3233d9019a0c1384c2a593d32 # v7
         if: matrix.os == 'ubuntu-latest' && matrix.php-versions == '8.4' && matrix.behat == '3' && matrix.deps == 'normal' && env.CODECOV_TOKEN != ''
         with:
           files: .logs/phpunit/junit.xml,.logs/behat/test_results/default.xml
@@ -128,7 +128,7 @@ jobs:
           CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
 
       - name: Upload coverage report to Codecov
-        uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7
+        uses: codecov/codecov-action@84b928902c8a96b3233d9019a0c1384c2a593d32 # v7
         # Codecov accepts coverage from a fork pull request without a token.
         if: matrix.os == 'ubuntu-latest' && matrix.php-versions == '8.4' && matrix.behat == '3' && matrix.deps == 'normal' && (env.CODECOV_TOKEN != '' || github.event.pull_request.head.repo.fork == true)
         with:
